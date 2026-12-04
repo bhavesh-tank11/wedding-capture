@@ -17,6 +17,12 @@ export default function DashboardPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [planInfo, setPlanInfo] = useState({ plan: "", daysRemaining: 0, maxEvents: 0, usedEvents: 0 });
 
+  // Instagram Follow Gate state
+  const [igUrl, setIgUrl] = useState("");
+  const [igEnabled, setIgEnabled] = useState(false);
+  const [savingIg, setSavingIg] = useState(false);
+  const [igStatus, setIgStatus] = useState<{ type: "success" | "error"; text: string } | null>(null);
+
   useEffect(() => {
     const token = localStorage.getItem("photographer_token");
     if (!token) { router.push("/dashboard/login"); return; }
@@ -33,6 +39,8 @@ export default function DashboardPage() {
       if (data.status === "success") {
         setName(data.name);
         setEvents(data.events);
+        setIgUrl(data.instagram_url || "");
+        setIgEnabled(Boolean(data.instagram_enabled));
         setPlanInfo({
           plan: data.plan,
           daysRemaining: data.days_remaining,
@@ -44,6 +52,46 @@ export default function DashboardPage() {
       }
     } catch { }
     setLoading(false);
+  };
+
+  const saveInstagramSettings = async () => {
+    const photographer_token = localStorage.getItem("photographer_token");
+    if (!photographer_token) return;
+    setIgStatus(null);
+
+    if (igEnabled && !igUrl.trim()) {
+      setIgStatus({ type: "error", text: "Feature ON karne ke liye Instagram link ya @username daalein." });
+      return;
+    }
+
+    setSavingIg(true);
+    try {
+      const res = await fetch(`${BACKEND}/photographer/instagram-settings`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          photographer_token,
+          instagram_url: igUrl.trim(),
+          instagram_enabled: igEnabled,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setIgStatus({ type: "error", text: data.detail || "Settings save nahi ho payi." });
+      } else {
+        setIgUrl(data.instagram_url || "");
+        setIgEnabled(Boolean(data.instagram_enabled));
+        setIgStatus({
+          type: "success",
+          text: data.instagram_enabled
+            ? "Saved — Guests ko scan se pehle Instagram Follow popup dikhega."
+            : "Saved — Instagram Follow Gate abhi OFF hai.",
+        });
+      }
+    } catch {
+      setIgStatus({ type: "error", text: "Server se connect nahi ho paya. Dobara try karein." });
+    }
+    setSavingIg(false);
   };
 
   const toggleEvent = async (event_token: string, active: boolean) => {
@@ -122,11 +170,27 @@ export default function DashboardPage() {
         .btn-logout:hover { border-color: rgba(201,149,108,0.3); color: #C9956C; }
         .container { max-width: 700px; margin: 0 auto; }
         
-        .stats-row { display: flex; gap: 12px; margin-bottom: 32px; flex-wrap: wrap; }
+        .stats-row { display: flex; gap: 12px; margin-bottom: 24px; flex-wrap: wrap; }
         .stat-box { background: rgba(201,149,108,0.05); border: 1px solid rgba(201,149,108,0.15); padding: 16px 20px; border-radius: 6px; display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 140px; }
         .stat-label { font-size: 9px; letter-spacing: 2px; text-transform: uppercase; color: rgba(245,239,230,0.4); }
         .stat-val { font-family: 'Cormorant Garamond', serif; font-size: 26px; color: #C9956C; line-height: 1; }
         .stat-sub { font-size: 10px; color: rgba(245,239,230,0.3); font-family: 'Inter', sans-serif; }
+
+        /* Instagram Follow Gate Card */
+        .ig-card { background: #0F1A2E; border: 1px solid rgba(201,149,108,0.18); border-radius: 8px; padding: 20px; margin-bottom: 32px; }
+        .ig-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+        .ig-title { font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: #C9956C; margin-bottom: 4px; }
+        .ig-desc { font-size: 11px; color: rgba(245,239,230,0.4); line-height: 1.5; }
+        .ig-input-row { display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
+        .ig-input { flex: 1; min-width: 200px; background: #060B18; border: 1px solid rgba(201,149,108,0.18); border-radius: 4px; padding: 11px 14px; color: #F5EFE6; font-family: 'Inter', sans-serif; font-size: 12px; outline: none; transition: border-color 0.2s; }
+        .ig-input:focus { border-color: #C9956C; }
+        .ig-input::placeholder { color: rgba(245,239,230,0.22); }
+        .ig-save-btn { background: linear-gradient(135deg, #C9956C 0%, #a87548 100%); color: #060B18; border: none; border-radius: 4px; padding: 11px 22px; font-family: 'Inter', sans-serif; font-size: 10px; font-weight: 600; letter-spacing: 2px; text-transform: uppercase; cursor: pointer; transition: opacity 0.2s; white-space: nowrap; }
+        .ig-save-btn:hover { opacity: 0.9; }
+        .ig-save-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+        .ig-status { margin-top: 10px; font-size: 11px; }
+        .ig-status-success { color: #80d080; }
+        .ig-status-error { color: #f08080; }
 
         .top-bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; flex-wrap: wrap; gap: 12px; }
         .page-title { font-family: 'Cormorant Garamond', serif; font-size: 28px; font-weight: 300; color: #F5EFE6; }
@@ -240,20 +304,67 @@ export default function DashboardPage() {
         <div className="container">
           
           {!loading && (
-            <div className="stats-row">
-              <div className="stat-box">
-                <span className="stat-label">Current Plan</span>
-                <span className="stat-val" style={{ textTransform: 'capitalize' }}>{planInfo.plan || "Free"}</span>
+            <>
+              <div className="stats-row">
+                <div className="stat-box">
+                  <span className="stat-label">Current Plan</span>
+                  <span className="stat-val" style={{ textTransform: 'capitalize' }}>{planInfo.plan || "Free"}</span>
+                </div>
+                <div className="stat-box">
+                  <span className="stat-label">Days Left</span>
+                  <span className="stat-val">{planInfo.daysRemaining === 9999 ? "Unlimited" : planInfo.daysRemaining}</span>
+                </div>
+                <div className="stat-box">
+                  <span className="stat-label">Events Quota</span>
+                  <span className="stat-val">{planInfo.usedEvents} <span className="stat-sub">/ {planInfo.maxEvents}</span></span>
+                </div>
               </div>
-              <div className="stat-box">
-                <span className="stat-label">Days Left</span>
-                <span className="stat-val">{planInfo.daysRemaining === 9999 ? "Unlimited" : planInfo.daysRemaining}</span>
+
+              <div className="ig-card">
+                <div className="ig-top">
+                  <div>
+                    <div className="ig-title">Instagram Follow Gate</div>
+                    <div className="ig-desc">
+                      ON karne par guests ko photos unlock karne se pehle aapka Instagram follow karna hoga.
+                    </div>
+                  </div>
+                  <div className="toggle-wrap">
+                    <span className="toggle-label">{igEnabled ? "On" : "Off"}</span>
+                    <label className="toggle">
+                      <input
+                        type="checkbox"
+                        checked={igEnabled}
+                        onChange={(e) => setIgEnabled(e.target.checked)}
+                      />
+                      <span className="toggle-slider" />
+                    </label>
+                  </div>
+                </div>
+
+                <div className="ig-input-row">
+                  <input
+                    className="ig-input"
+                    type="text"
+                    placeholder="https://instagram.com/yourstudio ya @yourstudio"
+                    value={igUrl}
+                    onChange={(e) => setIgUrl(e.target.value)}
+                  />
+                  <button
+                    className="ig-save-btn"
+                    onClick={saveInstagramSettings}
+                    disabled={savingIg}
+                  >
+                    {savingIg ? "Saving..." : "Save"}
+                  </button>
+                </div>
+
+                {igStatus && (
+                  <p className={`ig-status ${igStatus.type === "success" ? "ig-status-success" : "ig-status-error"}`}>
+                    {igStatus.text}
+                  </p>
+                )}
               </div>
-              <div className="stat-box">
-                <span className="stat-label">Events Quota</span>
-                <span className="stat-val">{planInfo.usedEvents} <span className="stat-sub">/ {planInfo.maxEvents}</span></span>
-              </div>
-            </div>
+            </>
           )}
 
           <div className="top-bar">

@@ -16,7 +16,13 @@ export default function EventPage() {
   const [image, setImage] = useState<string | null>(null);
   const [matchedFiles, setMatchedFiles] = useState<any[]>([]);
   const [statusMsg, setStatusMsg] = useState("");
-  
+
+  // Instagram Follow Gate state
+  const [igEnabled, setIgEnabled] = useState(false);
+  const [igUrl, setIgUrl] = useState("");
+  const [igUnlocked, setIgUnlocked] = useState(true);
+  const [igUnlocking, setIgUnlocking] = useState(false);
+
   const [clickedPhotos, setClickedPhotos] = useState<Set<number>>(new Set());
   const [downloadedPhotos, setDownloadedPhotos] = useState<Set<number>>(new Set());
 
@@ -34,6 +40,17 @@ export default function EventPage() {
         if (data.status === "success") {
           setEventName(data.event_name);
           setStudioName(data.photographer_name || "TS Wedding Capture");
+
+          const hasIgGate = Boolean(data.instagram_enabled && data.instagram_url);
+          setIgEnabled(hasIgGate);
+          setIgUrl(data.instagram_url || "");
+          if (hasIgGate) {
+            const alreadyUnlocked = localStorage.getItem(`ig_unlocked_${token}`) === "true";
+            setIgUnlocked(alreadyUnlocked);
+          } else {
+            setIgUnlocked(true);
+          }
+
           setStatus("idle");
         } else {
           setStatusMsg(data.message || "Event not found!");
@@ -46,6 +63,15 @@ export default function EventPage() {
     };
     if (token) loadEvent();
   }, [token]);
+
+  const handleFollowUnlock = () => {
+    setIgUnlocking(true);
+    setTimeout(() => {
+      localStorage.setItem(`ig_unlocked_${token}`, "true");
+      setIgUnlocked(true);
+      setIgUnlocking(false);
+    }, 2000);
+  };
 
   const openCamera = async () => {
     try {
@@ -74,14 +100,14 @@ export default function EventPage() {
     const canvas = document.createElement("canvas");
     canvas.width = video.videoWidth || 640;
     canvas.height = video.videoHeight || 640;
-    
+
     const ctx = canvas.getContext("2d");
     if (ctx) {
       ctx.translate(canvas.width, 0);
       ctx.scale(-1, 1);
       ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
     }
-    
+
     setImage(canvas.toDataURL("image/jpeg", 0.92));
     stopCamera();
     setStatus("captured");
@@ -136,10 +162,10 @@ export default function EventPage() {
 
       try {
         const filename = `wedding-photo-${index + 1}.jpg`;
-        
+
         const res = await fetch(`/api/download?url=${encodeURIComponent(link)}`);
         const blob = await res.blob();
-        
+
         const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !(window as any).MSStream;
 
         if (isIOS && navigator.share && navigator.canShare) {
@@ -147,7 +173,7 @@ export default function EventPage() {
           if (navigator.canShare({ files: [file] })) {
             await navigator.share({ files: [file], title: 'My Wedding Photo' });
             setDownloadedPhotos(prev => new Set(prev).add(index));
-            continue; 
+            continue;
           }
         }
 
@@ -160,7 +186,7 @@ export default function EventPage() {
         a.download = filename;
         document.body.appendChild(a);
         a.click();
-        
+
         document.body.removeChild(a);
         window.URL.revokeObjectURL(blobUrl);
 
@@ -191,6 +217,7 @@ export default function EventPage() {
   const showVideo = status === "camera";
   const showImage = ["captured", "scanning", "done", "error"].includes(status) && image;
   const ringClass = status === "scanning" ? "scanning" : ["captured", "camera"].includes(status) ? "ready" : "";
+  const showIgModal = !["loading", "inactive"].includes(status) && igEnabled && Boolean(igUrl) && !igUnlocked;
 
   return (
     <>
@@ -274,8 +301,52 @@ export default function EventPage() {
         .footer { margin-top: 52px; text-align: center; color: #C9956C; display: flex; flex-direction: column; gap: 4px; align-items: center; justify-content: center; }
         .footer-brand { font-size: 11px; letter-spacing: 2px; text-transform: uppercase; font-weight: 500; }
         .footer-contact { font-size: 11px; letter-spacing: 1px; }
+
+        /* Instagram Follow Gate Modal */
+        .ig-overlay { position: fixed; inset: 0; background: rgba(6, 11, 24, 0.88); backdrop-filter: blur(8px); display: flex; align-items: center; justify-content: center; z-index: 100; padding: 20px; }
+        .ig-modal { background: #0F1A2E; border: 1px solid rgba(201,149,108,0.28); border-radius: 12px; padding: 36px 28px; max-width: 380px; width: 100%; text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,0.6); }
+        .ig-badge { width: 56px; height: 56px; margin: 0 auto 20px; border-radius: 14px; background: linear-gradient(135deg, rgba(201,149,108,0.2) 0%, rgba(201,149,108,0.05) 100%); border: 1px solid rgba(201,149,108,0.35); display: flex; align-items: center; justify-content: center; color: #C9956C; }
+        .ig-modal-title { font-family: 'Cormorant Garamond', serif; font-size: 26px; font-weight: 400; color: #F5EFE6; margin-bottom: 10px; line-height: 1.2; }
+        .ig-modal-title span { color: #C9956C; }
+        .ig-modal-desc { font-size: 12px; color: rgba(245,239,230,0.55); line-height: 1.7; margin-bottom: 26px; }
+        .ig-modal-desc strong { color: #F5EFE6; font-weight: 500; }
+        .ig-follow-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; text-decoration: none; background: linear-gradient(135deg, #C9956C 0%, #a87548 100%); color: #060B18; border: none; border-radius: 4px; padding: 14px 20px; font-family: 'Inter', sans-serif; font-size: 10px; font-weight: 600; letter-spacing: 2.5px; text-transform: uppercase; cursor: pointer; transition: opacity 0.2s, transform 0.2s; }
+        .ig-follow-btn:hover { opacity: 0.92; }
+        .ig-follow-btn:active { transform: scale(0.98); }
+        .ig-modal-note { margin-top: 16px; font-size: 10px; color: rgba(245,239,230,0.3); line-height: 1.6; letter-spacing: 0.4px; }
+
         @media (max-width: 360px) { .ring-system { width: 190px; height: 190px; } .face-circle { width: 158px; height: 158px; } .results-grid { grid-template-columns: 1fr; } }
       `}</style>
+
+      {showIgModal && (
+        <div className="ig-overlay">
+          <div className="ig-modal">
+            <div className="ig-badge">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="2" y="2" width="20" height="20" rx="5" ry="5" />
+                <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+                <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
+              </svg>
+            </div>
+            <h2 className="ig-modal-title">Unlock Your <span>Wedding Photos</span></h2>
+            <p className="ig-modal-desc">
+              Apni high-resolution photos dekhne aur download karne ke liye <strong>{studioName}</strong> ko Instagram par follow karein.
+            </p>
+            <a
+              href={igUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={handleFollowUnlock}
+              className="ig-follow-btn"
+            >
+              {igUnlocking ? "Unlocking Scanner..." : "Follow on Instagram & Unlock"}
+            </a>
+            <p className="ig-modal-note">
+              Instagram khulne ke baad wapas is page par aayein — aapka face scanner ready milega.
+            </p>
+          </div>
+        </div>
+      )}
 
       <div className="page">
         <div className="content">
