@@ -56,7 +56,7 @@ export default function LoginPage() {
       <div className="page">
         <div className="card">
           <p className="eyebrow">✦ Photographer Portal ✦</p>
-          <h1 className="logo">TS Wedding<br /><span>Capture</span></h1>
+          <h1 className="logo">BHAVES.AI<br /><span>Capture</span></h1>
           <div className="divider" />
           <div className="form">
             <div>
