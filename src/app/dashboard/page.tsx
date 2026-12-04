@@ -5,6 +5,20 @@ import { QRCodeCanvas } from "qrcode.react";
 
 const BACKEND = "https://bhvi2383-live-wedding-ai.hf.space";
 
+function renderStyledStudioName(studioName: string) {
+  const clean = (studioName || "Wedding Studio").trim();
+  const parts = clean.split(/\s+/);
+  if (parts.length === 1) {
+    return <span>{parts[0]}</span>;
+  }
+  const last = parts.pop();
+  return (
+    <>
+      {parts.join(" ")} <span>{last}</span>
+    </>
+  );
+}
+
 export default function DashboardPage() {
   const router = useRouter();
   const [name, setName] = useState("");
@@ -22,6 +36,13 @@ export default function DashboardPage() {
   const [igEnabled, setIgEnabled] = useState(false);
   const [savingIg, setSavingIg] = useState(false);
   const [igStatus, setIgStatus] = useState<{ type: "success" | "error"; text: string } | null>(null);
+
+  // Studio Logo state
+  const [logoUrl, setLogoUrl] = useState("");
+  const [uploadingLogo, setUploadingLogo] = useState(false);
+  const [removingLogo, setRemovingLogo] = useState(false);
+  const [logoStatus, setLogoStatus] = useState<{ type: "success" | "error"; text: string } | null>(null);
+  const logoInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const token = localStorage.getItem("photographer_token");
@@ -41,6 +62,7 @@ export default function DashboardPage() {
         setEvents(data.events);
         setIgUrl(data.instagram_url || "");
         setIgEnabled(Boolean(data.instagram_enabled));
+        setLogoUrl(data.logo_url || "");
         setPlanInfo({
           plan: data.plan,
           daysRemaining: data.days_remaining,
@@ -52,6 +74,63 @@ export default function DashboardPage() {
       }
     } catch { }
     setLoading(false);
+  };
+
+  const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const photographer_token = localStorage.getItem("photographer_token");
+    if (!photographer_token) return;
+
+    setLogoStatus(null);
+    if (file.size > 5 * 1024 * 1024) {
+      setLogoStatus({ type: "error", text: "Logo file 5MB se chhoti honi chahiye." });
+      return;
+    }
+
+    setUploadingLogo(true);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      const res = await fetch(`${BACKEND}/photographer/upload-logo?photographer_token=${photographer_token}`, {
+        method: "POST",
+        body: formData,
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setLogoStatus({ type: "error", text: data.detail || "Logo upload nahi ho paya." });
+      } else {
+        setLogoUrl(data.logo_url || "");
+        setLogoStatus({ type: "success", text: "Studio logo update ho gaya! Sabhi pages par live dikhega." });
+      }
+    } catch {
+      setLogoStatus({ type: "error", text: "Server se connect nahi ho paya. Dobara try karein." });
+    }
+    setUploadingLogo(false);
+    if (logoInputRef.current) logoInputRef.current.value = "";
+  };
+
+  const handleLogoRemove = async () => {
+    const photographer_token = localStorage.getItem("photographer_token");
+    if (!photographer_token) return;
+    setLogoStatus(null);
+    setRemovingLogo(true);
+    try {
+      const res = await fetch(`${BACKEND}/photographer/delete-logo`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ photographer_token }),
+      });
+      if (res.ok) {
+        setLogoUrl("");
+        setLogoStatus({ type: "success", text: "Studio logo hata diya gaya hai." });
+      } else {
+        setLogoStatus({ type: "error", text: "Logo remove nahi ho paya." });
+      }
+    } catch {
+      setLogoStatus({ type: "error", text: "Server error. Dobara try karein." });
+    }
+    setRemovingLogo(false);
   };
 
   const saveInstagramSettings = async () => {
@@ -161,11 +240,12 @@ export default function DashboardPage() {
         *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
         body { background: #060B18; font-family: 'Inter', sans-serif; min-height: 100vh; }
         .page { min-height: 100vh; background: radial-gradient(ellipse at 50% -5%, #1a0e2e 0%, #060B18 55%); color: #F5EFE6; padding: 0 20px 72px; }
-        .navbar { display: flex; align-items: center; justify-content: space-between; padding: 24px 0; border-bottom: 1px solid rgba(201,149,108,0.12); margin-bottom: 40px; max-width: 700px; margin-left: auto; margin-right: auto; }
-        .nav-logo { font-family: 'Cormorant Garamond', serif; font-size: 20px; font-weight: 300; color: #F5EFE6; }
+        .navbar { display: flex; align-items: center; justify-content: space-between; padding: 24px 0; border-bottom: 1px solid rgba(201,149,108,0.12); margin-bottom: 40px; max-width: 700px; margin-left: auto; margin-right: auto; gap: 12px; }
+        .nav-brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+        .nav-logo-img { width: 34px; height: 34px; object-fit: contain; border-radius: 6px; flex-shrink: 0; }
+        .nav-logo { font-family: 'Cormorant Garamond', serif; font-size: 22px; font-weight: 300; color: #F5EFE6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .nav-logo span { color: #C9956C; font-weight: 600; }
-        .nav-right { display: flex; align-items: center; gap: 16px; }
-        .nav-name { font-size: 11px; letter-spacing: 1px; color: rgba(245,239,230,0.4); text-transform: capitalize; }
+        .nav-right { display: flex; align-items: center; gap: 16px; flex-shrink: 0; }
         .btn-logout { background: transparent; border: 1px solid rgba(245,239,230,0.1); color: rgba(245,239,230,0.35); font-family: 'Inter', sans-serif; font-size: 9px; letter-spacing: 2px; text-transform: uppercase; padding: 8px 16px; border-radius: 2px; cursor: pointer; transition: all 0.2s; }
         .btn-logout:hover { border-color: rgba(201,149,108,0.3); color: #C9956C; }
         .container { max-width: 700px; margin: 0 auto; }
@@ -175,6 +255,21 @@ export default function DashboardPage() {
         .stat-label { font-size: 9px; letter-spacing: 2px; text-transform: uppercase; color: rgba(245,239,230,0.4); }
         .stat-val { font-family: 'Cormorant Garamond', serif; font-size: 26px; color: #C9956C; line-height: 1; }
         .stat-sub { font-size: 10px; color: rgba(245,239,230,0.3); font-family: 'Inter', sans-serif; }
+
+        /* Studio Logo Card */
+        .logo-card { background: #0F1A2E; border: 1px solid rgba(201,149,108,0.18); border-radius: 8px; padding: 20px; margin-bottom: 20px; }
+        .logo-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+        .logo-left { display: flex; align-items: center; gap: 14px; }
+        .logo-preview-box { width: 52px; height: 52px; border-radius: 8px; background: #060B18; border: 1px solid rgba(201,149,108,0.2); display: flex; align-items: center; justify-content: center; overflow: hidden; flex-shrink: 0; }
+        .logo-preview-box img { width: 100%; height: 100%; object-fit: contain; padding: 4px; }
+        .logo-placeholder-text { font-size: 9px; letter-spacing: 1px; text-transform: uppercase; color: rgba(245,239,230,0.25); }
+        .logo-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .btn-upload-logo { background: linear-gradient(135deg, #C9956C 0%, #a87548 100%); color: #060B18; border: none; border-radius: 4px; padding: 10px 18px; font-family: 'Inter', sans-serif; font-size: 10px; font-weight: 600; letter-spacing: 2px; text-transform: uppercase; cursor: pointer; transition: opacity 0.2s; }
+        .btn-upload-logo:hover { opacity: 0.9; }
+        .btn-upload-logo:disabled { opacity: 0.45; cursor: not-allowed; }
+        .btn-remove-logo { background: transparent; border: 1px solid rgba(200,80,80,0.25); color: rgba(240,128,128,0.8); border-radius: 4px; padding: 10px 14px; font-family: 'Inter', sans-serif; font-size: 9px; letter-spacing: 2px; text-transform: uppercase; cursor: pointer; transition: all 0.2s; }
+        .btn-remove-logo:hover { background: rgba(200,80,80,0.1); border-color: rgba(200,80,80,0.45); }
+        .btn-remove-logo:disabled { opacity: 0.4; cursor: not-allowed; }
 
         /* Instagram Follow Gate Card */
         .ig-card { background: #0F1A2E; border: 1px solid rgba(201,149,108,0.18); border-radius: 8px; padding: 20px; margin-bottom: 32px; }
@@ -294,9 +389,11 @@ export default function DashboardPage() {
 
       <div className="page">
         <nav className="navbar">
-          <div className="nav-logo">TS Wedding <span>Capture</span></div>
+          <div className="nav-brand">
+            {logoUrl && <img src={logoUrl} alt="Studio Logo" className="nav-logo-img" />}
+            <div className="nav-logo">{renderStyledStudioName(name)}</div>
+          </div>
           <div className="nav-right">
-            <span className="nav-name">{name}</span>
             <button className="btn-logout" onClick={logout}>Logout</button>
           </div>
         </nav>
@@ -318,6 +415,56 @@ export default function DashboardPage() {
                   <span className="stat-label">Events Quota</span>
                   <span className="stat-val">{planInfo.usedEvents} <span className="stat-sub">/ {planInfo.maxEvents}</span></span>
                 </div>
+              </div>
+
+              <div className="logo-card">
+                <div className="logo-row">
+                  <div className="logo-left">
+                    <div className="logo-preview-box">
+                      {logoUrl ? (
+                        <img src={logoUrl} alt="Studio Logo Preview" />
+                      ) : (
+                        <span className="logo-placeholder-text">Logo</span>
+                      )}
+                    </div>
+                    <div>
+                      <div className="ig-title">Studio Logo</div>
+                      <div className="ig-desc">
+                        PNG, JPG ya WebP upload karein — Dashboard, Face Scan aur Gallery par dikhega.
+                      </div>
+                    </div>
+                  </div>
+                  <div className="logo-actions">
+                    <input
+                      ref={logoInputRef}
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp"
+                      onChange={handleLogoUpload}
+                      style={{ display: "none" }}
+                    />
+                    <button
+                      className="btn-upload-logo"
+                      onClick={() => logoInputRef.current?.click()}
+                      disabled={uploadingLogo || removingLogo}
+                    >
+                      {uploadingLogo ? "Uploading..." : logoUrl ? "Change Logo" : "Upload Logo"}
+                    </button>
+                    {logoUrl && (
+                      <button
+                        className="btn-remove-logo"
+                        onClick={handleLogoRemove}
+                        disabled={uploadingLogo || removingLogo}
+                      >
+                        {removingLogo ? "..." : "Remove"}
+                      </button>
+                    )}
+                  </div>
+                </div>
+                {logoStatus && (
+                  <p className={`ig-status ${logoStatus.type === "success" ? "ig-status-success" : "ig-status-error"}`}>
+                    {logoStatus.text}
+                  </p>
+                )}
               </div>
 
               <div className="ig-card">

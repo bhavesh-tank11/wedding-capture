@@ -10,6 +10,7 @@ export default function GalleryPage() {
   const [status, setStatus] = useState<"loading"|"done"|"error">("loading");
   const [eventName, setEventName] = useState("");
   const [studioName, setStudioName] = useState("");
+  const [logoUrl, setLogoUrl] = useState("");
   const [photos, setPhotos] = useState<any[]>([]);
   const [errorMsg, setErrorMsg] = useState("");
   const [search, setSearch] = useState("");
@@ -28,6 +29,7 @@ export default function GalleryPage() {
         if (data.status === "success") {
           setEventName(data.event_name);
           setStudioName(data.photographer_name || "Wedding Gallery");
+          setLogoUrl(data.logo_url || "");
           setPhotos(data.data || []);
           setStatus("done");
         } else {
@@ -118,7 +120,9 @@ export default function GalleryPage() {
         .page { min-height: 100vh; background: radial-gradient(ellipse at 50% -5%, #1a0e2e 0%, #060B18 55%); color: #F5EFE6; display: flex; flex-direction: column; align-items: center; padding: 0 20px 72px; }
         .content { width: 100%; max-width: 700px; }
         .header { display: flex; flex-direction: column; align-items: center; padding: 44px 0 32px; border-bottom: 1px solid rgba(201,149,108,0.12); margin-bottom: 36px; }
-        .brand-eyebrow { font-size: 10px; font-weight: 500; letter-spacing: 4px; text-transform: uppercase; color: #C9956C; margin-bottom: 10px; }
+        .studio-brand-row { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 10px; }
+        .studio-logo-img { width: 32px; height: 32px; object-fit: contain; border-radius: 6px; flex-shrink: 0; }
+        .brand-eyebrow { font-size: 11px; font-weight: 500; letter-spacing: 3.5px; text-transform: uppercase; color: #C9956C; }
         .brand-title { font-family: 'Cormorant Garamond', serif; font-size: 30px; font-weight: 300; letter-spacing: 2px; color: #F5EFE6; text-align: center; }
         .brand-title span { color: #C9956C; font-weight: 600; }
         .brand-sub { font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: rgba(245,239,230,0.3); margin-top: 8px; }
@@ -164,7 +168,10 @@ export default function GalleryPage() {
           {status === "done" && (
             <>
               <div className="header">
-                <p className="brand-eyebrow">✦ &nbsp;{studioName}&nbsp; ✦</p>
+                <div className="studio-brand-row">
+                  {logoUrl && <img src={logoUrl} alt={`${studioName} Logo`} className="studio-logo-img" />}
+                  <p className="brand-eyebrow">✦ &nbsp;{studioName}&nbsp; ✦</p>
+                </div>
                 <h1 className="brand-title"><span>{eventName}</span></h1>
                 <p className="brand-sub">Complete Event Gallery</p>
               </div>
