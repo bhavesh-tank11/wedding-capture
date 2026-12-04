@@ -334,7 +334,7 @@ export default function EventPage() {
             </div>
             <h2 className="ig-modal-title">Unlock Your <span>Wedding Photos</span></h2>
             <p className="ig-modal-desc">
-              To view and download your high-resolution photos <strong>{studioName}</strong> follow on Instagram.
+              To view and download your high-resolution photos follow <strong>{studioName}</strong> on Instagram.
             </p>
             <a
               href={igUrl}
