@@ -334,7 +334,7 @@ export default function EventPage() {
             </div>
             <h2 className="ig-modal-title">Unlock Your <span>Wedding Photos</span></h2>
             <p className="ig-modal-desc">
-              Apni high-resolution photos dekhne aur download karne ke liye <strong>{studioName}</strong> ko Instagram par follow karein.
+              To view and download your high-resolution photos <strong>{studioName}</strong> follow on Instagram.
             </p>
             <a
               href={igUrl}
@@ -346,7 +346,7 @@ export default function EventPage() {
               {igUnlocking ? "Unlocking Scanner..." : "Follow on Instagram & Unlock"}
             </a>
             <p className="ig-modal-note">
-              Instagram khulne ke baad wapas is page par aayein — aapka face scanner ready milega.
+              After opening Instagram, return to this page — your face scanner will be ready.
             </p>
           </div>
         </div>

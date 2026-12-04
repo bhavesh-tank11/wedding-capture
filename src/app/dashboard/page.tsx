@@ -84,7 +84,7 @@ export default function DashboardPage() {
 
     setLogoStatus(null);
     if (file.size > 5 * 1024 * 1024) {
-      setLogoStatus({ type: "error", text: "Logo file 5MB se chhoti honi chahiye." });
+      setLogoStatus({ type: "error", text: "Logo file must be smaller then 5MB ." });
       return;
     }
 
@@ -98,13 +98,13 @@ export default function DashboardPage() {
       });
       const data = await res.json();
       if (!res.ok) {
-        setLogoStatus({ type: "error", text: data.detail || "Logo upload nahi ho paya." });
+        setLogoStatus({ type: "error", text: data.detail || "Logo is not uploaded." });
       } else {
         setLogoUrl(data.logo_url || "");
-        setLogoStatus({ type: "success", text: "Studio logo update ho gaya! Sabhi pages par live dikhega." });
+        setLogoStatus({ type: "success", text: "Studio logo is updated! Live on all pages." });
       }
     } catch {
-      setLogoStatus({ type: "error", text: "Server se connect nahi ho paya. Dobara try karein." });
+      setLogoStatus({ type: "error", text: "Not connected to Server. try again." });
     }
     setUploadingLogo(false);
     if (logoInputRef.current) logoInputRef.current.value = "";
@@ -123,12 +123,12 @@ export default function DashboardPage() {
       });
       if (res.ok) {
         setLogoUrl("");
-        setLogoStatus({ type: "success", text: "Studio logo hata diya gaya hai." });
+        setLogoStatus({ type: "success", text: "Studio logo is removed." });
       } else {
-        setLogoStatus({ type: "error", text: "Logo remove nahi ho paya." });
+        setLogoStatus({ type: "error", text: "Logo not removed." });
       }
     } catch {
-      setLogoStatus({ type: "error", text: "Server error. Dobara try karein." });
+      setLogoStatus({ type: "error", text: "Server error. try again." });
     }
     setRemovingLogo(false);
   };
@@ -139,7 +139,7 @@ export default function DashboardPage() {
     setIgStatus(null);
 
     if (igEnabled && !igUrl.trim()) {
-      setIgStatus({ type: "error", text: "Feature ON karne ke liye Instagram link ya @username daalein." });
+      setIgStatus({ type: "error", text: "Enter your Instagram link or @username to enable this feature." });
       return;
     }
 
@@ -156,19 +156,19 @@ export default function DashboardPage() {
       });
       const data = await res.json();
       if (!res.ok) {
-        setIgStatus({ type: "error", text: data.detail || "Settings save nahi ho payi." });
+        setIgStatus({ type: "error", text: data.detail || "Failed to save settings. Please try again." });
       } else {
         setIgUrl(data.instagram_url || "");
         setIgEnabled(Boolean(data.instagram_enabled));
         setIgStatus({
           type: "success",
           text: data.instagram_enabled
-            ? "Saved — Guests ko scan se pehle Instagram Follow popup dikhega."
-            : "Saved — Instagram Follow Gate abhi OFF hai.",
+            ? "Saved — Guests will see an Instagram Follow popup before starting the scan."
+            : "Saved — Instagram Follow Gate is currently OFF.",
         });
       }
     } catch {
-      setIgStatus({ type: "error", text: "Server se connect nahi ho paya. Dobara try karein." });
+      setIgStatus({ type: "error", text: "Unable to connect to the server. Please try again." });
     }
     setSavingIg(false);
   };
@@ -430,7 +430,7 @@ export default function DashboardPage() {
                     <div>
                       <div className="ig-title">Studio Logo</div>
                       <div className="ig-desc">
-                        PNG, JPG ya WebP upload karein — Dashboard, Face Scan aur Gallery par dikhega.
+                        Upload a PNG, JPG, or WebP image — it will be displayed on the Dashboard, Face Scan, and Gallery.
                       </div>
                     </div>
                   </div>
@@ -472,7 +472,7 @@ export default function DashboardPage() {
                   <div>
                     <div className="ig-title">Instagram Follow Gate</div>
                     <div className="ig-desc">
-                      ON karne par guests ko photos unlock karne se pehle aapka Instagram follow karna hoga.
+                      When enabled, guests must follow your Instagram account before they can unlock and view the photos.
                     </div>
                   </div>
                   <div className="toggle-wrap">
