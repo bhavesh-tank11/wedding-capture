@@ -177,7 +177,7 @@ export default function EventPage() {
         if (isIOS && navigator.share && navigator.canShare) {
           const file = new File([blob], filename, { type: "image/jpeg" });
           if (navigator.canShare({ files: [file] })) {
-            await navigator.share({ files: [file], title: 'My Wedding Photo' });
+            await navigator.share({ files: [file], title: "My Wedding Photo" });
             setDownloadedPhotos(prev => new Set(prev).add(index));
             continue;
           }
@@ -349,7 +349,7 @@ export default function EventPage() {
             </div>
             <h2 className="ig-modal-title">Unlock Your <span>Wedding Photos</span></h2>
             <p className="ig-modal-desc">
-              Apni high-resolution photos dekhne aur download karne ke liye <strong>{studioName}</strong> ko Instagram par follow karein.
+              Follow <strong>{studioName}</strong> on Instagram to view and download your high-resolution wedding photos.
             </p>
             <a
               href={igUrl}
@@ -361,7 +361,7 @@ export default function EventPage() {
               {igUnlocking ? "Unlocking Scanner..." : "Follow on Instagram & Unlock"}
             </a>
             <p className="ig-modal-note">
-              Instagram khulne ke baad wapas is page par aayein — aapka face scanner ready milega.
+              After opening Instagram, return to this page — your face scanner will be ready.
             </p>
           </div>
         </div>
