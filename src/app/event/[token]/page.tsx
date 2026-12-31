@@ -241,10 +241,6 @@ export default function EventPage() {
         .brand-title { font-family: 'Cormorant Garamond', serif; font-size: 30px; font-weight: 300; letter-spacing: 2px; color: #F5EFE6; text-align: center; line-height: 1.2; }
         .brand-title span { color: #C9956C; font-weight: 600; }
         .brand-tagline { font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: rgba(245,239,230,0.3); margin-top: 8px; text-align: center; }
-        .social-links-row { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 16px; flex-wrap: wrap; }
-        .social-btn { display: inline-flex; align-items: center; gap: 7px; padding: 8px 16px; border-radius: 999px; background: rgba(15, 26, 46, 0.9); border: 1px solid rgba(201,149,108,0.28); color: #F5EFE6; text-decoration: none; font-size: 10px; font-weight: 500; letter-spacing: 1.5px; text-transform: uppercase; transition: all 0.2s; }
-        .social-btn:hover { border-color: #C9956C; color: #C9956C; transform: translateY(-1px); }
-        .social-btn svg { flex-shrink: 0; }
         .scanner-wrap { display: flex; flex-direction: column; align-items: center; margin-bottom: 32px; }
         .ring-system { position: relative; width: 220px; height: 220px; display: flex; align-items: center; justify-content: center; }
         .ring { position: absolute; border-radius: 50%; }
@@ -310,7 +306,18 @@ export default function EventPage() {
         .center-msg h2 { font-family: 'Cormorant Garamond', serif; font-size: 24px; font-weight: 300; color: rgba(245,239,230,0.5); }
         .center-msg p { font-size: 12px; color: rgba(245,239,230,0.3); letter-spacing: 1px; }
         .spinner { width: 40px; height: 40px; border: 2px solid rgba(201,149,108,0.2); border-top-color: #C9956C; border-radius: 50%; animation: spin 1s linear infinite; }
-        .footer { margin-top: 52px; text-align: center; color: #C9956C; display: flex; flex-direction: column; gap: 4px; align-items: center; justify-content: center; }
+
+        /* Footer + Colorful Social Icons */
+        .footer { width: 100%; margin-top: 48px; text-align: center; color: #C9956C; display: flex; flex-direction: column; gap: 4px; align-items: center; justify-content: center; }
+        .footer-social-wrap { width: 100%; display: flex; align-items: center; justify-content: center; gap: 18px; margin-bottom: 20px; }
+        .social-side-line { flex: 1; height: 1px; max-width: 96px; }
+        .social-side-line.left { background: linear-gradient(90deg, transparent, rgba(201,149,108,0.55)); }
+        .social-side-line.right { background: linear-gradient(90deg, rgba(201,149,108,0.55), transparent); }
+        .social-icons-group { display: flex; align-items: center; justify-content: center; gap: 18px; }
+        .social-icon-link { display: inline-flex; align-items: center; justify-content: center; transition: transform 0.2s ease, filter 0.2s ease; }
+        .social-icon-link:hover { transform: scale(1.1); filter: drop-shadow(0 0 8px rgba(201,149,108,0.35)); }
+        .social-icon-link:active { transform: scale(0.95); }
+        .social-v-divider { width: 1px; height: 30px; background: rgba(201,149,108,0.45); }
         .footer-brand { font-size: 11px; letter-spacing: 2px; text-transform: uppercase; font-weight: 500; }
         .footer-contact { font-size: 11px; letter-spacing: 1px; }
 
@@ -374,40 +381,6 @@ export default function EventPage() {
                 </div>
                 <h1 className="brand-title"><span>{eventName || "Wedding"}</span></h1>
                 <p className="brand-tagline">Your moments, beautifully found</p>
-                {(contactIgUrl || waNumber) && (
-                  <div className="social-links-row">
-                    {contactIgUrl && (
-                      <a
-                        href={contactIgUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="social-btn"
-                        aria-label="Instagram"
-                      >
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#C9956C" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                          <rect x="2" y="2" width="20" height="20" rx="5" ry="5" />
-                          <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
-                          <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
-                        </svg>
-                        Instagram
-                      </a>
-                    )}
-                    {waNumber && (
-                      <a
-                        href={`https://wa.me/${waNumber}?text=${encodeURIComponent(`Hi ${studioName}, I viewed my photos from ${eventName || "the wedding"}!`)}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="social-btn"
-                        aria-label="WhatsApp"
-                      >
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#C9956C" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                          <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
-                        </svg>
-                        WhatsApp
-                      </a>
-                    )}
-                  </div>
-                )}
               </div>
 
               <div className="scanner-wrap">
@@ -496,7 +469,68 @@ export default function EventPage() {
                   )}
                 </>
               )}
-              <div className="footer"><p className="footer-brand">Powered by Bhavesh.Ai Technology</p><p className="footer-contact">contact:- takbhvi@gmail.com</p></div>
+
+              <div className="footer">
+                {(contactIgUrl || waNumber) && (
+                  <div className="footer-social-wrap">
+                    <div className="social-side-line left" />
+                    <div className="social-icons-group">
+                      {contactIgUrl && (
+                        <a
+                          href={contactIgUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="social-icon-link"
+                          aria-label="Instagram"
+                          title="Follow on Instagram"
+                        >
+                          <svg width="34" height="34" viewBox="0 0 24 24" fill="none">
+                            <defs>
+                              <linearGradient id="igGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+                                <stop offset="0%" stopColor="#feda75" />
+                                <stop offset="25%" stopColor="#fa7e1e" />
+                                <stop offset="55%" stopColor="#d62976" />
+                                <stop offset="80%" stopColor="#962fbf" />
+                                <stop offset="100%" stopColor="#4f5bd5" />
+                              </linearGradient>
+                            </defs>
+                            <rect x="2.2" y="2.2" width="19.6" height="19.6" rx="5.5" stroke="url(#igGrad)" strokeWidth="2.4" />
+                            <circle cx="12" cy="12" r="4.2" stroke="url(#igGrad)" strokeWidth="2.4" />
+                            <circle cx="17.3" cy="6.7" r="1.35" fill="url(#igGrad)" />
+                          </svg>
+                        </a>
+                      )}
+                      {contactIgUrl && waNumber && <div className="social-v-divider" />}
+                      {waNumber && (
+                        <a
+                          href={`https://wa.me/${waNumber}?text=${encodeURIComponent(`Hi ${studioName}, I viewed my photos from ${eventName || "the wedding"}!`)}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="social-icon-link"
+                          aria-label="WhatsApp"
+                          title="Chat on WhatsApp"
+                        >
+                          <svg width="34" height="34" viewBox="0 0 24 24" fill="none">
+                            <path
+                              d="M12 2.2C6.6 2.2 2.2 6.5 2.2 11.9c0 1.8.5 3.6 1.4 5.1L2.2 21.8l5-1.3c1.5.8 3.1 1.2 4.8 1.2 5.4 0 9.8-4.3 9.8-9.8 0-5.4-4.4-9.7-9.8-9.7Z"
+                              stroke="#25D366"
+                              strokeWidth="2.2"
+                              strokeLinejoin="round"
+                            />
+                            <path
+                              d="M16.5 14.7c-.2.6-1.2 1.2-1.7 1.3-.5.1-1 .1-1.7-.1-.4-.1-.9-.3-1.6-.6-2.7-1.2-4.5-3.9-4.6-4.1-.1-.2-1.1-1.5-1.1-2.8 0-1.3.7-2 .9-2.3.2-.3.5-.3.7-.3h.5c.2 0 .4-.1.6.4.2.5.8 1.9.8 2 .1.1.1.3 0 .5-.1.2-.2.3-.3.5-.2.2-.3.3-.5.5-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.4 2.5 1.5.3.1.5.1.7-.1.2-.2.8-.9 1-1.2.2-.3.4-.2.7-.1.3.1 1.8.8 2.1 1 .3.2.5.2.6.4.1.1.1.7-.1 1.3Z"
+                              fill="#25D366"
+                            />
+                          </svg>
+                        </a>
+                      )}
+                    </div>
+                    <div className="social-side-line right" />
+                  </div>
+                )}
+                <p className="footer-brand">Powered by Bhavesh.Ai Technology</p>
+                <p className="footer-contact">contact:- takbhvi@gmail.com</p>
+              </div>
             </>
           )}
         </div>
