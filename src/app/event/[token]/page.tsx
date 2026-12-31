@@ -18,9 +18,11 @@ export default function EventPage() {
   const [matchedFiles, setMatchedFiles] = useState<any[]>([]);
   const [statusMsg, setStatusMsg] = useState("");
 
-  // Instagram Follow Gate state
+  // Instagram Follow Gate & Social Links state
   const [igEnabled, setIgEnabled] = useState(false);
   const [igUrl, setIgUrl] = useState("");
+  const [contactIgUrl, setContactIgUrl] = useState("");
+  const [waNumber, setWaNumber] = useState("");
   const [igUnlocked, setIgUnlocked] = useState(true);
   const [igUnlocking, setIgUnlocking] = useState(false);
 
@@ -42,6 +44,8 @@ export default function EventPage() {
           setEventName(data.event_name);
           setStudioName(data.photographer_name || "TS Wedding Capture");
           setLogoUrl(data.logo_url || "");
+          setContactIgUrl(data.contact_instagram_url || data.instagram_url || "");
+          setWaNumber(data.whatsapp_number || "");
 
           const hasIgGate = Boolean(data.instagram_enabled && data.instagram_url);
           setIgEnabled(hasIgGate);
@@ -237,6 +241,10 @@ export default function EventPage() {
         .brand-title { font-family: 'Cormorant Garamond', serif; font-size: 30px; font-weight: 300; letter-spacing: 2px; color: #F5EFE6; text-align: center; line-height: 1.2; }
         .brand-title span { color: #C9956C; font-weight: 600; }
         .brand-tagline { font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: rgba(245,239,230,0.3); margin-top: 8px; text-align: center; }
+        .social-links-row { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 16px; flex-wrap: wrap; }
+        .social-btn { display: inline-flex; align-items: center; gap: 7px; padding: 8px 16px; border-radius: 999px; background: rgba(15, 26, 46, 0.9); border: 1px solid rgba(201,149,108,0.28); color: #F5EFE6; text-decoration: none; font-size: 10px; font-weight: 500; letter-spacing: 1.5px; text-transform: uppercase; transition: all 0.2s; }
+        .social-btn:hover { border-color: #C9956C; color: #C9956C; transform: translateY(-1px); }
+        .social-btn svg { flex-shrink: 0; }
         .scanner-wrap { display: flex; flex-direction: column; align-items: center; margin-bottom: 32px; }
         .ring-system { position: relative; width: 220px; height: 220px; display: flex; align-items: center; justify-content: center; }
         .ring { position: absolute; border-radius: 50%; }
@@ -334,7 +342,7 @@ export default function EventPage() {
             </div>
             <h2 className="ig-modal-title">Unlock Your <span>Wedding Photos</span></h2>
             <p className="ig-modal-desc">
-              To view and download your high-resolution photos follow <strong>{studioName}</strong> on Instagram.
+              Apni high-resolution photos dekhne aur download karne ke liye <strong>{studioName}</strong> ko Instagram par follow karein.
             </p>
             <a
               href={igUrl}
@@ -346,7 +354,7 @@ export default function EventPage() {
               {igUnlocking ? "Unlocking Scanner..." : "Follow on Instagram & Unlock"}
             </a>
             <p className="ig-modal-note">
-              After opening Instagram, return to this page — your face scanner will be ready.
+              Instagram khulne ke baad wapas is page par aayein — aapka face scanner ready milega.
             </p>
           </div>
         </div>
@@ -366,6 +374,40 @@ export default function EventPage() {
                 </div>
                 <h1 className="brand-title"><span>{eventName || "Wedding"}</span></h1>
                 <p className="brand-tagline">Your moments, beautifully found</p>
+                {(contactIgUrl || waNumber) && (
+                  <div className="social-links-row">
+                    {contactIgUrl && (
+                      <a
+                        href={contactIgUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="social-btn"
+                        aria-label="Instagram"
+                      >
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#C9956C" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                          <rect x="2" y="2" width="20" height="20" rx="5" ry="5" />
+                          <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+                          <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
+                        </svg>
+                        Instagram
+                      </a>
+                    )}
+                    {waNumber && (
+                      <a
+                        href={`https://wa.me/${waNumber}?text=${encodeURIComponent(`Hi ${studioName}, I viewed my photos from ${eventName || "the wedding"}!`)}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="social-btn"
+                        aria-label="WhatsApp"
+                      >
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#C9956C" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
+                        </svg>
+                        WhatsApp
+                      </a>
+                    )}
+                  </div>
+                )}
               </div>
 
               <div className="scanner-wrap">

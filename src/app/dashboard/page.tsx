@@ -31,8 +31,9 @@ export default function DashboardPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [planInfo, setPlanInfo] = useState({ plan: "", daysRemaining: 0, maxEvents: 0, usedEvents: 0 });
 
-  // Instagram Follow Gate state
+  // Social Links & Instagram Follow Gate state
   const [igUrl, setIgUrl] = useState("");
+  const [waNumber, setWaNumber] = useState("");
   const [igEnabled, setIgEnabled] = useState(false);
   const [savingIg, setSavingIg] = useState(false);
   const [igStatus, setIgStatus] = useState<{ type: "success" | "error"; text: string } | null>(null);
@@ -62,6 +63,7 @@ export default function DashboardPage() {
         setEvents(data.events);
         setIgUrl(data.instagram_url || "");
         setIgEnabled(Boolean(data.instagram_enabled));
+        setWaNumber(data.whatsapp_number || "");
         setLogoUrl(data.logo_url || "");
         setPlanInfo({
           plan: data.plan,
@@ -84,7 +86,7 @@ export default function DashboardPage() {
 
     setLogoStatus(null);
     if (file.size > 5 * 1024 * 1024) {
-      setLogoStatus({ type: "error", text: "Logo file must be smaller then 5MB ." });
+      setLogoStatus({ type: "error", text: "Logo file 5MB se chhoti honi chahiye." });
       return;
     }
 
@@ -98,13 +100,13 @@ export default function DashboardPage() {
       });
       const data = await res.json();
       if (!res.ok) {
-        setLogoStatus({ type: "error", text: data.detail || "Logo is not uploaded." });
+        setLogoStatus({ type: "error", text: data.detail || "Logo upload nahi ho paya." });
       } else {
         setLogoUrl(data.logo_url || "");
-        setLogoStatus({ type: "success", text: "Studio logo is updated! Live on all pages." });
+        setLogoStatus({ type: "success", text: "Studio logo update ho gaya! Sabhi pages par live dikhega." });
       }
     } catch {
-      setLogoStatus({ type: "error", text: "Not connected to Server. try again." });
+      setLogoStatus({ type: "error", text: "Server se connect nahi ho paya. Dobara try karein." });
     }
     setUploadingLogo(false);
     if (logoInputRef.current) logoInputRef.current.value = "";
@@ -123,12 +125,12 @@ export default function DashboardPage() {
       });
       if (res.ok) {
         setLogoUrl("");
-        setLogoStatus({ type: "success", text: "Studio logo is removed." });
+        setLogoStatus({ type: "success", text: "Studio logo hata diya gaya hai." });
       } else {
-        setLogoStatus({ type: "error", text: "Logo not removed." });
+        setLogoStatus({ type: "error", text: "Logo remove nahi ho paya." });
       }
     } catch {
-      setLogoStatus({ type: "error", text: "Server error. try again." });
+      setLogoStatus({ type: "error", text: "Server error. Dobara try karein." });
     }
     setRemovingLogo(false);
   };
@@ -139,7 +141,7 @@ export default function DashboardPage() {
     setIgStatus(null);
 
     if (igEnabled && !igUrl.trim()) {
-      setIgStatus({ type: "error", text: "Enter your Instagram link or @username to enable this feature." });
+      setIgStatus({ type: "error", text: "Follow Gate ON karne ke liye Instagram link ya @username daalein." });
       return;
     }
 
@@ -152,23 +154,23 @@ export default function DashboardPage() {
           photographer_token,
           instagram_url: igUrl.trim(),
           instagram_enabled: igEnabled,
+          whatsapp_number: waNumber.trim(),
         }),
       });
       const data = await res.json();
       if (!res.ok) {
-        setIgStatus({ type: "error", text: data.detail || "Failed to save settings. Please try again." });
+        setIgStatus({ type: "error", text: data.detail || "Settings save nahi ho payi." });
       } else {
         setIgUrl(data.instagram_url || "");
         setIgEnabled(Boolean(data.instagram_enabled));
+        setWaNumber(data.whatsapp_number || "");
         setIgStatus({
           type: "success",
-          text: data.instagram_enabled
-            ? "Saved — Guests will see an Instagram Follow popup before starting the scan."
-            : "Saved — Instagram Follow Gate is currently OFF.",
+          text: "Social links save ho gaye! Guest page par icons update ho jayenge.",
         });
       }
     } catch {
-      setIgStatus({ type: "error", text: "Unable to connect to the server. Please try again." });
+      setIgStatus({ type: "error", text: "Server se connect nahi ho paya. Dobara try karein." });
     }
     setSavingIg(false);
   };
@@ -271,7 +273,7 @@ export default function DashboardPage() {
         .btn-remove-logo:hover { background: rgba(200,80,80,0.1); border-color: rgba(200,80,80,0.45); }
         .btn-remove-logo:disabled { opacity: 0.4; cursor: not-allowed; }
 
-        /* Instagram Follow Gate Card */
+        /* Social Links & Instagram Follow Gate Card */
         .ig-card { background: #0F1A2E; border: 1px solid rgba(201,149,108,0.18); border-radius: 8px; padding: 20px; margin-bottom: 32px; }
         .ig-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
         .ig-title { font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: #C9956C; margin-bottom: 4px; }
@@ -399,7 +401,7 @@ export default function DashboardPage() {
         </nav>
 
         <div className="container">
-          
+
           {!loading && (
             <>
               <div className="stats-row">
@@ -430,7 +432,7 @@ export default function DashboardPage() {
                     <div>
                       <div className="ig-title">Studio Logo</div>
                       <div className="ig-desc">
-                        Upload a PNG, JPG, or WebP image — it will be displayed on the Dashboard, Face Scan, and Gallery.
+                        PNG, JPG ya WebP upload karein — Dashboard, Face Scan aur Gallery par dikhega.
                       </div>
                     </div>
                   </div>
@@ -470,13 +472,13 @@ export default function DashboardPage() {
               <div className="ig-card">
                 <div className="ig-top">
                   <div>
-                    <div className="ig-title">Instagram Follow Gate</div>
+                    <div className="ig-title">Social Links &amp; Instagram Follow Gate</div>
                     <div className="ig-desc">
-                      When enabled, guests must follow your Instagram account before they can unlock and view the photos.
+                      Instagram aur WhatsApp icons guest page par dikhenge. Toggle ON karne par Follow popup bhi aayega.
                     </div>
                   </div>
                   <div className="toggle-wrap">
-                    <span className="toggle-label">{igEnabled ? "On" : "Off"}</span>
+                    <span className="toggle-label">{igEnabled ? "Gate On" : "Gate Off"}</span>
                     <label className="toggle">
                       <input
                         type="checkbox"
@@ -492,9 +494,19 @@ export default function DashboardPage() {
                   <input
                     className="ig-input"
                     type="text"
-                    placeholder="https://instagram.com/yourstudio ya @yourstudio"
+                    placeholder="Instagram: https://instagram.com/yourstudio ya @yourstudio"
                     value={igUrl}
                     onChange={(e) => setIgUrl(e.target.value)}
+                  />
+                </div>
+
+                <div className="ig-input-row" style={{ marginTop: "10px" }}>
+                  <input
+                    className="ig-input"
+                    type="tel"
+                    placeholder="WhatsApp number (e.g. 9876543210)"
+                    value={waNumber}
+                    onChange={(e) => setWaNumber(e.target.value)}
                   />
                   <button
                     className="ig-save-btn"
