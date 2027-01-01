@@ -507,7 +507,7 @@ export default function AdminDashboardPage() {
             </div>
             <p className="eyebrow">✦ Admin Control Center ✦</p>
             <h1 className="lock-title">
-              BHAVES.AI <span>Admin</span>
+              BHAVESH.AI <span>Admin</span>
             </h1>
             <div className="divider" />
             <form onSubmit={handleUnlock}>
@@ -550,7 +550,7 @@ export default function AdminDashboardPage() {
                   </svg>
                 </div>
                 <div>
-                  <h1 className="brand-title">BHAVES.AI <span>Admin</span></h1>
+                  <h1 className="brand-title">BHAVESH.AI <span>Admin</span></h1>
                   <p className="brand-sub">
                     System Status: {health?.status === "ok" ? "Online" : "Checking..."}
                   </p>
