@@ -26,8 +26,8 @@ export default function DashboardPage() {
   const router = useRouter();
 
   const [activeTab, setActiveTab] = useState<TabType>("dashboard");
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(true);
+  const [isMobile, setIsMobile] = useState(false);
 
   const [name, setName] = useState("");
   const [events, setEvents] = useState<any[]>([]);
@@ -38,6 +38,7 @@ export default function DashboardPage() {
   const [deleteConfirm, setDeleteConfirm] = useState<{ token: string; name: string } | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [planInfo, setPlanInfo] = useState({ plan: "", daysRemaining: 0, maxEvents: 0, usedEvents: 0 });
+  const [quotaAnimated, setQuotaAnimated] = useState(false);
 
   // Social Links & Instagram Follow Gate state
   const [igUrl, setIgUrl] = useState("");
@@ -57,6 +58,17 @@ export default function DashboardPage() {
   const [copiedBotEmail, setCopiedBotEmail] = useState(false);
 
   useEffect(() => {
+    const checkViewport = () => {
+      const mobile = window.innerWidth <= 900;
+      setIsMobile(mobile);
+      if (mobile) setMenuOpen(false);
+    };
+    checkViewport();
+    window.addEventListener("resize", checkViewport);
+    return () => window.removeEventListener("resize", checkViewport);
+  }, []);
+
+  useEffect(() => {
     const token = localStorage.getItem("photographer_token");
     if (!token) {
       router.push("/dashboard/login");
@@ -64,6 +76,14 @@ export default function DashboardPage() {
     }
     loadEvents(token);
   }, []);
+
+  useEffect(() => {
+    if (!loading && activeTab === "dashboard") {
+      setQuotaAnimated(false);
+      const timer = setTimeout(() => setQuotaAnimated(true), 120);
+      return () => clearTimeout(timer);
+    }
+  }, [loading, activeTab, planInfo.usedEvents, planInfo.maxEvents]);
 
   const loadEvents = async (token?: string) => {
     const t = token || localStorage.getItem("photographer_token");
@@ -247,7 +267,7 @@ export default function DashboardPage() {
 
   const switchTab = (tab: TabType) => {
     setActiveTab(tab);
-    setMobileMenuOpen(false);
+    if (isMobile) setMenuOpen(false);
   };
 
   const copyBotEmail = () => {
@@ -270,51 +290,106 @@ export default function DashboardPage() {
         *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
         body { background: #070510; font-family: 'Inter', sans-serif; color: #F5EFE6; min-height: 100vh; overflow-x: hidden; }
 
-        @keyframes fadeSlideUp {
-          from { opacity: 0; transform: translateY(14px); }
+        /* 1. Staggered Fade Up */
+        @keyframes fadeUp {
+          from { opacity: 0; transform: translateY(20px); }
           to { opacity: 1; transform: translateY(0); }
         }
-        @keyframes softPulse {
-          0%, 100% { opacity: 0.45; transform: scale(1); }
-          50% { opacity: 0.7; transform: scale(1.06); }
+        .fade-up {
+          opacity: 0;
+          animation: fadeUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        .d-1 { animation-delay: 0.05s; }
+        .d-2 { animation-delay: 0.12s; }
+        .d-3 { animation-delay: 0.19s; }
+        .d-4 { animation-delay: 0.26s; }
+        .d-5 { animation-delay: 0.33s; }
+        .d-6 { animation-delay: 0.40s; }
+        .d-7 { animation-delay: 0.47s; }
+
+        /* 2. Background Orbiting Purple & Gold Glow */
+        @keyframes orbitPurple {
+          0%   { transform: translate(0px, 0px) rotate(0deg) scale(1); }
+          33%  { transform: translate(90px, 70px) rotate(120deg) scale(1.12); }
+          66%  { transform: translate(-60px, 110px) rotate(240deg) scale(0.95); }
+          100% { transform: translate(0px, 0px) rotate(360deg) scale(1); }
+        }
+        @keyframes orbitGold {
+          0%   { transform: translate(0px, 0px) rotate(0deg) scale(1); }
+          33%  { transform: translate(-100px, -60px) rotate(-120deg) scale(1.14); }
+          66%  { transform: translate(70px, -90px) rotate(-240deg) scale(0.92); }
+          100% { transform: translate(0px, 0px) rotate(-360deg) scale(1); }
+        }
+        @keyframes btnShineSweep {
+          0%   { left: -120%; }
+          45%  { left: 140%; }
+          100% { left: 140%; }
+        }
+        @keyframes activePulse {
+          0%, 100% { box-shadow: 0 0 0 0 rgba(74, 222, 128, 0.55); opacity: 1; }
+          60%      { box-shadow: 0 0 0 7px rgba(74, 222, 128, 0); opacity: 0.85; }
         }
         @keyframes spin { to { transform: rotate(360deg); } }
 
         .shell {
           display: flex;
           min-height: 100vh;
-          background: radial-gradient(ellipse at 70% -10%, rgba(76, 36, 118, 0.28) 0%, #070510 55%);
+          background: #070510;
           position: relative;
+          overflow-x: hidden;
         }
-        .ambient-orb {
+        .bg-glow-layer {
           position: fixed;
-          width: 420px;
-          height: 420px;
-          border-radius: 50%;
-          background: radial-gradient(circle, rgba(201, 149, 108, 0.08) 0%, transparent 70%);
-          top: -140px;
-          right: -120px;
+          inset: 0;
           pointer-events: none;
-          animation: softPulse 7s ease-in-out infinite;
+          overflow: hidden;
           z-index: 0;
         }
+        .orb-purple {
+          position: absolute;
+          width: 540px;
+          height: 540px;
+          top: -160px;
+          left: 18%;
+          border-radius: 50%;
+          background: radial-gradient(circle, rgba(114, 52, 186, 0.24) 0%, rgba(76, 36, 118, 0.08) 45%, transparent 72%);
+          filter: blur(24px);
+          animation: orbitPurple 18s ease-in-out infinite;
+        }
+        .orb-gold {
+          position: absolute;
+          width: 480px;
+          height: 480px;
+          bottom: -140px;
+          right: 8%;
+          border-radius: 50%;
+          background: radial-gradient(circle, rgba(201, 149, 108, 0.18) 0%, rgba(201, 149, 108, 0.05) 45%, transparent 72%);
+          filter: blur(24px);
+          animation: orbitGold 22s ease-in-out infinite;
+        }
 
-        /* Sidebar */
+        /* 7. Side Menu Slide (Full Open/Close, No Icon Collapse) */
         .sidebar {
           width: 248px;
           flex-shrink: 0;
-          background: linear-gradient(180deg, #110C22 0%, #0B0816 100%);
-          border-right: 1px solid rgba(201, 149, 108, 0.12);
+          background: linear-gradient(180deg, rgba(18, 13, 35, 0.96) 0%, rgba(11, 8, 22, 0.98) 100%);
+          backdrop-filter: blur(16px);
+          border-right: 1px solid rgba(201, 149, 108, 0.14);
           padding: 20px 16px;
           display: flex;
           flex-direction: column;
-          transition: width 0.28s cubic-bezier(0.22, 1, 0.36, 1);
-          position: sticky;
+          position: fixed;
           top: 0;
-          height: 100vh;
-          z-index: 30;
+          left: 0;
+          bottom: 0;
+          z-index: 40;
+          transform: translateX(-100%);
+          transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+          box-shadow: 12px 0 40px rgba(0, 0, 0, 0.45);
         }
-        .sidebar.collapsed { width: 82px; padding: 20px 12px; }
+        .sidebar.open {
+          transform: translateX(0);
+        }
 
         .sidebar-top {
           display: flex;
@@ -322,10 +397,6 @@ export default function DashboardPage() {
           justify-content: space-between;
           margin-bottom: 32px;
           gap: 10px;
-        }
-        .sidebar.collapsed .sidebar-top {
-          flex-direction: column;
-          gap: 14px;
         }
         .sidebar-avatar {
           width: 44px;
@@ -337,12 +408,12 @@ export default function DashboardPage() {
           align-items: center;
           justify-content: center;
           overflow: hidden;
-          box-shadow: 0 0 20px rgba(201, 149, 108, 0.15);
+          box-shadow: 0 0 20px rgba(201, 149, 108, 0.18);
           flex-shrink: 0;
           cursor: pointer;
-          transition: transform 0.2s, border-color 0.2s;
+          transition: transform 0.22s ease, border-color 0.22s ease;
         }
-        .sidebar-avatar:hover { transform: scale(1.04); border-color: #C9956C; }
+        .sidebar-avatar:hover { transform: scale(1.06); border-color: #C9956C; }
         .sidebar-avatar img { width: 100%; height: 100%; object-fit: cover; }
         .sidebar-avatar-fallback {
           font-family: 'Cormorant Garamond', serif;
@@ -350,21 +421,56 @@ export default function DashboardPage() {
           font-weight: 600;
           color: #C9956C;
         }
-        .collapse-btn {
-          width: 34px;
-          height: 34px;
+
+        .menu-toggle-btn {
+          width: 36px;
+          height: 36px;
           border-radius: 8px;
-          background: rgba(255, 255, 255, 0.03);
-          border: 1px solid rgba(201, 149, 108, 0.16);
-          color: rgba(245, 239, 230, 0.65);
+          background: rgba(255, 255, 255, 0.04);
+          border: 1px solid rgba(201, 149, 108, 0.2);
+          color: rgba(245, 239, 230, 0.78);
           display: flex;
           align-items: center;
           justify-content: center;
           cursor: pointer;
-          transition: all 0.2s;
+          transition: all 0.22s ease;
         }
-        .collapse-btn:hover { border-color: rgba(201, 149, 108, 0.45); color: #C9956C; background: rgba(201, 149, 108, 0.08); }
+        .menu-toggle-btn:hover {
+          border-color: rgba(201, 149, 108, 0.55);
+          color: #E2B38C;
+          background: rgba(201, 149, 108, 0.1);
+          transform: translateY(-1px);
+          box-shadow: 0 4px 14px rgba(201, 149, 108, 0.18);
+        }
+        .menu-toggle-btn:active { transform: scale(0.93); }
 
+        .floating-menu-btn {
+          position: fixed;
+          top: 20px;
+          left: 20px;
+          z-index: 35;
+          width: 42px;
+          height: 42px;
+          border-radius: 10px;
+          background: rgba(17, 12, 34, 0.9);
+          backdrop-filter: blur(12px);
+          border: 1px solid rgba(201, 149, 108, 0.28);
+          color: #E2B38C;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          cursor: pointer;
+          box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+          transition: all 0.25s ease;
+        }
+        .floating-menu-btn:hover {
+          border-color: #C9956C;
+          transform: translateY(-2px);
+          box-shadow: 0 10px 26px rgba(201, 149, 108, 0.22);
+        }
+        .floating-menu-btn:active { transform: scale(0.94); }
+
+        /* 4. Menu Hover (Slides Right) */
         .nav-list { display: flex; flex-direction: column; gap: 6px; }
         .nav-item {
           position: relative;
@@ -375,26 +481,28 @@ export default function DashboardPage() {
           border-radius: 8px;
           background: transparent;
           border: 1px solid transparent;
-          color: rgba(245, 239, 230, 0.62);
+          color: rgba(245, 239, 230, 0.65);
           font-family: 'Inter', sans-serif;
           font-size: 13px;
           font-weight: 400;
           cursor: pointer;
-          transition: all 0.22s ease;
+          transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), color 0.22s ease, background 0.22s ease, border-color 0.22s ease;
           text-align: left;
           width: 100%;
           white-space: nowrap;
-          overflow: hidden;
         }
-        .sidebar.collapsed .nav-item { justify-content: center; padding: 12px 0; }
         .nav-item:hover {
           color: #F5EFE6;
-          background: rgba(201, 149, 108, 0.06);
+          background: rgba(201, 149, 108, 0.08);
+          transform: translateX(7px);
+        }
+        .nav-item:active {
+          transform: translateX(4px) scale(0.98);
         }
         .nav-item.active {
           color: #E2B38C;
-          background: linear-gradient(90deg, rgba(201, 149, 108, 0.14) 0%, rgba(201, 149, 108, 0.04) 100%);
-          border-color: rgba(201, 149, 108, 0.28);
+          background: linear-gradient(90deg, rgba(201, 149, 108, 0.16) 0%, rgba(201, 149, 108, 0.04) 100%);
+          border-color: rgba(201, 149, 108, 0.3);
           box-shadow: 0 4px 18px rgba(0, 0, 0, 0.25);
         }
         .nav-item.active::before {
@@ -408,7 +516,6 @@ export default function DashboardPage() {
           background: #C9956C;
         }
         .nav-item svg { flex-shrink: 0; }
-        .sidebar.collapsed .nav-label { display: none; }
 
         .sidebar-footer { margin-top: 28px; padding-top: 18px; border-top: 1px solid rgba(201, 149, 108, 0.1); }
         .logout-btn {
@@ -434,51 +541,57 @@ export default function DashboardPage() {
           background: rgba(200, 80, 80, 0.12);
           border-color: rgba(240, 128, 128, 0.45);
           color: #f49b9b;
-          transform: translateY(-1px);
+          transform: translateY(-2px);
         }
-        .sidebar.collapsed .logout-text { display: none; }
+        .logout-btn:active { transform: scale(0.96); }
 
-        /* Mobile Topbar */
-        .mobile-bar {
-          display: none;
-          align-items: center;
-          justify-content: space-between;
-          padding: 14px 20px;
-          background: rgba(15, 11, 30, 0.92);
-          backdrop-filter: blur(12px);
-          border-bottom: 1px solid rgba(201, 149, 108, 0.14);
-          position: sticky;
-          top: 0;
-          z-index: 25;
-        }
-        .mobile-brand { display: flex; align-items: center; gap: 10px; }
-        .mobile-brand-name { font-family: 'Cormorant Garamond', serif; font-size: 20px; color: #E2B38C; }
-        .mobile-overlay {
-          display: none;
+        .menu-backdrop {
           position: fixed;
           inset: 0;
-          background: rgba(0, 0, 0, 0.65);
+          background: rgba(4, 3, 10, 0.62);
           backdrop-filter: blur(4px);
-          z-index: 28;
+          z-index: 38;
+          opacity: 0;
+          pointer-events: none;
+          transition: opacity 0.28s ease;
+        }
+        .menu-backdrop.visible {
+          opacity: 1;
+          pointer-events: auto;
         }
 
         /* Main Area */
         .main {
           flex: 1;
           min-width: 0;
-          padding: 40px 36px 72px;
+          padding: 44px 36px 76px;
+          margin-left: 248px;
+          transition: margin-left 0.34s cubic-bezier(0.22, 1, 0.36, 1);
           position: relative;
           z-index: 1;
+        }
+        .main.full-width {
+          margin-left: 0;
+          padding-top: 76px;
         }
         .content-wrap {
           max-width: 820px;
           margin: 0 auto;
-          animation: fadeSlideUp 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        /* 3. Card Hover (Lift + Gold Glow) */
+        .hover-card {
+          transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.28s ease, box-shadow 0.28s ease, background 0.28s ease;
+        }
+        .hover-card:hover {
+          transform: translateY(-5px);
+          border-color: rgba(201, 149, 108, 0.48) !important;
+          box-shadow: 0 16px 36px rgba(0, 0, 0, 0.5), 0 0 24px rgba(201, 149, 108, 0.18);
         }
 
         /* Hero Banner */
         .hero-card {
-          background: linear-gradient(135deg, rgba(20, 16, 38, 0.92) 0%, rgba(12, 11, 24, 0.95) 100%);
+          background: linear-gradient(135deg, rgba(20, 16, 38, 0.9) 0%, rgba(12, 11, 24, 0.94) 100%);
           border: 1px solid rgba(201, 149, 108, 0.16);
           border-radius: 14px;
           padding: 26px 28px;
@@ -488,16 +601,14 @@ export default function DashboardPage() {
           margin-bottom: 20px;
           position: relative;
           overflow: hidden;
-          transition: border-color 0.25s, transform 0.25s;
         }
         .hero-card::after {
           content: '';
           position: absolute;
           inset: 0;
-          background: radial-gradient(circle at 12% 50%, rgba(201, 149, 108, 0.1) 0%, transparent 45%);
+          background: radial-gradient(circle at 12% 50%, rgba(201, 149, 108, 0.12) 0%, transparent 45%);
           pointer-events: none;
         }
-        .hero-card:hover { border-color: rgba(201, 149, 108, 0.32); }
         .hero-logo-box {
           width: 74px;
           height: 74px;
@@ -524,7 +635,7 @@ export default function DashboardPage() {
           line-height: 1.1;
           text-transform: capitalize;
         }
-        .hero-sub { font-size: 12px; color: rgba(245, 239, 230, 0.42); margin-top: 6px; letter-spacing: 0.4px; }
+        .hero-sub { font-size: 12px; color: rgba(245, 239, 230, 0.45); margin-top: 6px; letter-spacing: 0.4px; }
 
         /* Stats Row */
         .stats-grid {
@@ -534,26 +645,22 @@ export default function DashboardPage() {
           margin-bottom: 34px;
         }
         .stat-card {
-          background: rgba(15, 13, 28, 0.85);
+          background: rgba(15, 13, 28, 0.86);
           border: 1px solid rgba(201, 149, 108, 0.14);
           border-radius: 12px;
           padding: 20px 22px;
           display: flex;
           flex-direction: column;
           gap: 10px;
-          transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
-        }
-        .stat-card:hover {
-          transform: translateY(-3px);
-          border-color: rgba(201, 149, 108, 0.34);
-          box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
         }
         .stat-label { font-size: 9px; letter-spacing: 2px; text-transform: uppercase; color: rgba(245, 239, 230, 0.38); }
         .stat-value { font-family: 'Cormorant Garamond', serif; font-size: 30px; font-weight: 400; color: #C9956C; line-height: 1; }
         .stat-sub { font-size: 15px; color: rgba(245, 239, 230, 0.35); }
+
+        /* 6. Animated Quota Bar */
         .quota-bar-track {
           width: 100%;
-          height: 4px;
+          height: 5px;
           background: rgba(245, 239, 230, 0.08);
           border-radius: 99px;
           overflow: hidden;
@@ -561,9 +668,10 @@ export default function DashboardPage() {
         }
         .quota-bar-fill {
           height: 100%;
-          background: linear-gradient(90deg, #C9956C 0%, #E7C29E 100%);
+          background: linear-gradient(90deg, #C9956C 0%, #F0CFAF 100%);
           border-radius: 99px;
-          transition: width 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+          box-shadow: 0 0 12px rgba(201, 149, 108, 0.55);
+          transition: width 1.1s cubic-bezier(0.22, 1, 0.36, 1);
         }
 
         /* Section Title */
@@ -600,12 +708,6 @@ export default function DashboardPage() {
           gap: 14px;
           margin-bottom: 20px;
           cursor: pointer;
-          transition: all 0.22s ease;
-        }
-        .recent-card:hover {
-          border-color: rgba(201, 149, 108, 0.35);
-          transform: translateY(-2px);
-          background: rgba(20, 17, 38, 0.95);
         }
         .recent-left { display: flex; align-items: center; gap: 16px; }
         .recent-initials {
@@ -613,7 +715,7 @@ export default function DashboardPage() {
           height: 42px;
           border-radius: 10px;
           background: rgba(201, 149, 108, 0.08);
-          border: 1px solid rgba(201, 149, 108, 0.2);
+          border: 1px solid rgba(201, 149, 108, 0.22);
           display: flex;
           align-items: center;
           justify-content: center;
@@ -632,7 +734,7 @@ export default function DashboardPage() {
           gap: 14px;
         }
         .quick-card {
-          background: rgba(15, 13, 28, 0.85);
+          background: rgba(15, 13, 28, 0.86);
           border: 1px solid rgba(201, 149, 108, 0.14);
           border-radius: 12px;
           padding: 18px 20px;
@@ -641,14 +743,8 @@ export default function DashboardPage() {
           gap: 14px;
           cursor: pointer;
           text-align: left;
-          transition: all 0.22s ease;
         }
-        .quick-card:hover {
-          transform: translateY(-3px);
-          border-color: rgba(201, 149, 108, 0.38);
-          box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
-          background: rgba(22, 18, 42, 0.92);
-        }
+        .quick-card:active { transform: translateY(-2px) scale(0.98); }
         .quick-icon {
           width: 36px;
           height: 36px;
@@ -664,16 +760,14 @@ export default function DashboardPage() {
         .quick-title { font-size: 13px; font-weight: 500; color: #F5EFE6; }
         .quick-desc { font-size: 11px; color: rgba(245, 239, 230, 0.38); margin-top: 3px; }
 
-        /* Panel Cards (Settings / Support) */
+        /* Panel Cards */
         .panel-card {
           background: rgba(15, 13, 28, 0.88);
           border: 1px solid rgba(201, 149, 108, 0.16);
           border-radius: 14px;
           padding: 26px;
           margin-top: 22px;
-          transition: border-color 0.25s;
         }
-        .panel-card:hover { border-color: rgba(201, 149, 108, 0.28); }
         .panel-kicker {
           font-size: 10px;
           font-weight: 500;
@@ -712,9 +806,11 @@ export default function DashboardPage() {
         .logo-placeholder-text { font-size: 10px; letter-spacing: 1px; text-transform: uppercase; color: rgba(245, 239, 230, 0.28); }
         .btn-row-left { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 
-        /* Buttons */
+        /* 5. Button Shine, Hover Lift & Click Shrink */
         .btn-gold {
-          background: linear-gradient(135deg, #C9956C 0%, #9E6D45 100%);
+          position: relative;
+          overflow: hidden;
+          background: linear-gradient(135deg, #D5A379 0%, #9E6D45 100%);
           color: #070510;
           border: none;
           border-radius: 6px;
@@ -725,16 +821,41 @@ export default function DashboardPage() {
           letter-spacing: 2.2px;
           text-transform: uppercase;
           cursor: pointer;
-          transition: all 0.22s ease;
+          transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease, opacity 0.2s ease;
           white-space: nowrap;
         }
-        .btn-gold:hover { opacity: 0.92; transform: translateY(-1px); box-shadow: 0 6px 20px rgba(201, 149, 108, 0.28); }
-        .btn-gold:disabled { opacity: 0.45; cursor: not-allowed; transform: none; box-shadow: none; }
+        .btn-gold::before {
+          content: '';
+          position: absolute;
+          top: 0;
+          left: -120%;
+          width: 65%;
+          height: 100%;
+          background: linear-gradient(120deg, transparent 0%, rgba(255, 255, 255, 0.42) 50%, transparent 100%);
+          transform: skewX(-24deg);
+          animation: btnShineSweep 4.2s ease-in-out infinite;
+          pointer-events: none;
+        }
+        .btn-gold:hover {
+          transform: translateY(-3px);
+          box-shadow: 0 10px 26px rgba(201, 149, 108, 0.38);
+        }
+        .btn-gold:active {
+          transform: scale(0.95);
+          box-shadow: 0 3px 10px rgba(201, 149, 108, 0.25);
+        }
+        .btn-gold:disabled {
+          opacity: 0.45;
+          cursor: not-allowed;
+          transform: none;
+          box-shadow: none;
+        }
+        .btn-gold:disabled::before { animation: none; }
 
         .btn-outline {
           background: transparent;
-          border: 1px solid rgba(245, 239, 230, 0.16);
-          color: rgba(245, 239, 230, 0.72);
+          border: 1px solid rgba(245, 239, 230, 0.18);
+          color: rgba(245, 239, 230, 0.76);
           border-radius: 6px;
           padding: 11px 18px;
           font-family: 'Inter', sans-serif;
@@ -745,10 +866,16 @@ export default function DashboardPage() {
           cursor: pointer;
           transition: all 0.2s ease;
         }
-        .btn-outline:hover { border-color: rgba(240, 128, 128, 0.45); color: #f49b9b; background: rgba(200, 80, 80, 0.08); }
-        .btn-outline:disabled { opacity: 0.4; cursor: not-allowed; }
+        .btn-outline:hover {
+          border-color: rgba(240, 128, 128, 0.5);
+          color: #f49b9b;
+          background: rgba(200, 80, 80, 0.1);
+          transform: translateY(-2px);
+        }
+        .btn-outline:active { transform: scale(0.95); }
+        .btn-outline:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
 
-        /* Settings Form */
+        /* 6. Input Gold Glow */
         .checkbox-row {
           display: inline-flex;
           align-items: center;
@@ -774,23 +901,25 @@ export default function DashboardPage() {
           color: rgba(245, 239, 230, 0.62);
           margin-bottom: 8px;
         }
-        .field-input {
+        .field-input, .search-input {
           width: 100%;
           background: #080612;
-          border: 1px solid rgba(201, 149, 108, 0.18);
+          border: 1px solid rgba(201, 149, 108, 0.2);
           border-radius: 8px;
           padding: 13px 16px;
           color: #F5EFE6;
           font-family: 'Inter', sans-serif;
           font-size: 13px;
           outline: none;
-          transition: border-color 0.2s, box-shadow 0.2s;
+          transition: border-color 0.25s ease, box-shadow 0.25s ease, background 0.25s ease;
         }
-        .field-input:focus {
-          border-color: #C9956C;
-          box-shadow: 0 0 0 3px rgba(201, 149, 108, 0.12);
+        .search-input { padding-left: 42px; background: rgba(15, 13, 28, 0.88); }
+        .field-input:focus, .search-input:focus {
+          border-color: #D5A379;
+          box-shadow: 0 0 0 3px rgba(201, 149, 108, 0.16), 0 0 22px rgba(201, 149, 108, 0.24);
+          background: #0B0818;
         }
-        .field-input::placeholder { color: rgba(245, 239, 230, 0.22); }
+        .field-input::placeholder, .search-input::placeholder { color: rgba(245, 239, 230, 0.24); }
 
         .status-msg { margin-top: 14px; font-size: 12px; }
         .status-success { color: #80d080; }
@@ -799,20 +928,6 @@ export default function DashboardPage() {
         /* Events Tab */
         .top-bar { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 24px; flex-wrap: wrap; gap: 14px; }
         .search-wrap { position: relative; margin-bottom: 24px; }
-        .search-input {
-          width: 100%;
-          background: rgba(15, 13, 28, 0.88);
-          border: 1px solid rgba(201, 149, 108, 0.16);
-          border-radius: 8px;
-          padding: 13px 16px 13px 42px;
-          color: #F5EFE6;
-          font-family: 'Inter', sans-serif;
-          font-size: 13px;
-          outline: none;
-          transition: border-color 0.2s;
-        }
-        .search-input:focus { border-color: rgba(201, 149, 108, 0.45); }
-        .search-input::placeholder { color: rgba(245, 239, 230, 0.25); }
         .search-icon { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); opacity: 0.45; pointer-events: none; }
         .search-clear { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); background: transparent; border: none; color: rgba(245, 239, 230, 0.35); cursor: pointer; font-size: 15px; padding: 2px 6px; }
         .search-clear:hover { color: #C9956C; }
@@ -824,14 +939,40 @@ export default function DashboardPage() {
           border: 1px solid rgba(201, 149, 108, 0.14);
           border-radius: 14px;
           padding: 24px;
-          transition: border-color 0.22s, transform 0.22s;
         }
-        .event-card:hover { border-color: rgba(201, 149, 108, 0.3); }
         .event-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
         .event-name { font-family: 'Cormorant Garamond', serif; font-size: 23px; font-weight: 400; color: #F5EFE6; }
-        .badge { font-size: 9px; letter-spacing: 1.8px; text-transform: uppercase; padding: 5px 12px; border-radius: 99px; font-weight: 500; }
-        .badge-active { background: rgba(74, 222, 128, 0.09); color: #74d996; border: 1px solid rgba(74, 222, 128, 0.25); }
-        .badge-inactive { background: rgba(248, 113, 113, 0.09); color: #e28787; border: 1px solid rgba(248, 113, 113, 0.25); }
+
+        /* 6. Active Pulse Badge */
+        .badge {
+          display: inline-flex;
+          align-items: center;
+          gap: 7px;
+          font-size: 9px;
+          letter-spacing: 1.8px;
+          text-transform: uppercase;
+          padding: 5px 12px;
+          border-radius: 99px;
+          font-weight: 500;
+        }
+        .badge-active {
+          background: rgba(74, 222, 128, 0.1);
+          color: #74d996;
+          border: 1px solid rgba(74, 222, 128, 0.3);
+        }
+        .pulse-dot {
+          width: 7px;
+          height: 7px;
+          border-radius: 50%;
+          background: #4ade80;
+          animation: activePulse 1.8s ease-out infinite;
+        }
+        .badge-inactive {
+          background: rgba(248, 113, 113, 0.09);
+          color: #e28787;
+          border: 1px solid rgba(248, 113, 113, 0.25);
+        }
+
         .event-meta { display: flex; flex-wrap: wrap; gap: 20px; margin-bottom: 18px; }
         .meta-item { display: flex; flex-direction: column; gap: 4px; }
         .meta-label { font-size: 9px; letter-spacing: 2px; text-transform: uppercase; color: rgba(201, 149, 108, 0.52); }
@@ -840,7 +981,8 @@ export default function DashboardPage() {
         .qr-link { font-size: 11px; color: #C9956C; word-break: break-all; text-decoration: none; }
         .qr-link:hover { text-decoration: underline; }
         .btn-copy { background: transparent; border: 1px solid rgba(201, 149, 108, 0.25); color: rgba(201, 149, 108, 0.8); font-family: 'Inter', sans-serif; font-size: 9px; letter-spacing: 1.5px; text-transform: uppercase; padding: 6px 12px; border-radius: 4px; cursor: pointer; transition: all 0.2s; white-space: nowrap; }
-        .btn-copy:hover { border-color: #C9956C; color: #C9956C; }
+        .btn-copy:hover { border-color: #C9956C; color: #C9956C; transform: translateY(-1px); }
+        .btn-copy:active { transform: scale(0.94); }
         .copied { color: #80d080 !important; border-color: rgba(100, 200, 100, 0.35) !important; }
         .qr-display-section { display: flex; align-items: center; gap: 20px; margin-top: 16px; flex-wrap: wrap; background: rgba(255, 255, 255, 0.02); padding: 16px; border-radius: 10px; border: 1px solid rgba(201, 149, 108, 0.08); }
         .qr-canvas-wrapper { padding: 8px; background: #fff; border-radius: 6px; display: inline-flex; }
@@ -864,13 +1006,16 @@ export default function DashboardPage() {
 
         .event-footer { display: flex; justify-content: flex-end; gap: 10px; padding-top: 16px; border-top: 1px solid rgba(201, 149, 108, 0.08); margin-top: 20px; }
         .btn-toggle { font-family: 'Inter', sans-serif; font-size: 9px; letter-spacing: 2px; text-transform: uppercase; padding: 9px 18px; border-radius: 6px; cursor: pointer; transition: all 0.2s; border: 1px solid; background: transparent; }
+        .btn-toggle:hover { transform: translateY(-2px); }
+        .btn-toggle:active { transform: scale(0.95); }
         .btn-deactivate { color: rgba(240, 128, 128, 0.8); border-color: rgba(200, 100, 100, 0.25); }
         .btn-deactivate:hover { background: rgba(200, 100, 100, 0.12); }
         .btn-activate { color: rgba(116, 217, 150, 0.85); border-color: rgba(100, 200, 100, 0.25); }
         .btn-activate:hover { background: rgba(100, 200, 100, 0.12); }
         .btn-delete { font-family: 'Inter', sans-serif; font-size: 9px; letter-spacing: 2px; text-transform: uppercase; padding: 9px 18px; border-radius: 6px; cursor: pointer; transition: all 0.2s; border: 1px solid rgba(200, 80, 80, 0.22); background: transparent; color: rgba(240, 128, 128, 0.7); }
-        .btn-delete:hover { background: rgba(200, 80, 80, 0.12); border-color: rgba(200, 80, 80, 0.45); color: #f08080; }
-        .btn-delete:disabled { opacity: 0.35; cursor: not-allowed; }
+        .btn-delete:hover { background: rgba(200, 80, 80, 0.12); border-color: rgba(200, 80, 80, 0.45); color: #f08080; transform: translateY(-2px); }
+        .btn-delete:active { transform: scale(0.95); }
+        .btn-delete:disabled { opacity: 0.35; cursor: not-allowed; transform: none; }
 
         /* Support Tab */
         .support-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 22px; }
@@ -897,32 +1042,21 @@ export default function DashboardPage() {
 
         /* Delete Modal */
         .modal-overlay { position: fixed; inset: 0; background: rgba(4, 3, 10, 0.78); display: flex; align-items: center; justify-content: center; z-index: 100; padding: 20px; backdrop-filter: blur(6px); }
-        .modal { background: #110C22; border: 1px solid rgba(200, 80, 80, 0.3); border-radius: 14px; padding: 34px; max-width: 400px; width: 100%; animation: fadeSlideUp 0.22s ease; }
+        .modal { background: #110C22; border: 1px solid rgba(200, 80, 80, 0.3); border-radius: 14px; padding: 34px; max-width: 400px; width: 100%; animation: fadeUp 0.25s ease; }
         .modal-title { font-family: 'Cormorant Garamond', serif; font-size: 24px; color: #F5EFE6; text-align: center; margin-bottom: 10px; }
         .modal-desc { font-size: 12px; color: rgba(245, 239, 230, 0.48); text-align: center; line-height: 1.7; margin-bottom: 8px; }
         .modal-event-name { font-size: 18px; color: #C9956C; text-align: center; font-family: 'Cormorant Garamond', serif; margin-bottom: 20px; }
         .modal-warning { font-size: 11px; color: rgba(240, 128, 128, 0.75); text-align: center; margin-bottom: 26px; line-height: 1.6; }
         .modal-btns { display: flex; gap: 12px; }
-        .modal-btn-cancel { flex: 1; background: transparent; border: 1px solid rgba(245, 239, 230, 0.14); color: rgba(245, 239, 230, 0.6); font-family: 'Inter', sans-serif; font-size: 10px; letter-spacing: 2px; text-transform: uppercase; padding: 13px; border-radius: 6px; cursor: pointer; }
+        .modal-btn-cancel { flex: 1; background: transparent; border: 1px solid rgba(245, 239, 230, 0.14); color: rgba(245, 239, 230, 0.6); font-family: 'Inter', sans-serif; font-size: 10px; letter-spacing: 2px; text-transform: uppercase; padding: 13px; border-radius: 6px; cursor: pointer; transition: all 0.2s; }
         .modal-btn-cancel:hover { border-color: rgba(201, 149, 108, 0.35); color: #C9956C; }
-        .modal-btn-delete { flex: 1; background: rgba(200, 60, 60, 0.18); border: 1px solid rgba(200, 60, 60, 0.4); color: #f49b9b; font-family: 'Inter', sans-serif; font-size: 10px; letter-spacing: 2px; text-transform: uppercase; padding: 13px; border-radius: 6px; cursor: pointer; }
+        .modal-btn-cancel:active { transform: scale(0.96); }
+        .modal-btn-delete { flex: 1; background: rgba(200, 60, 60, 0.18); border: 1px solid rgba(200, 60, 60, 0.4); color: #f49b9b; font-family: 'Inter', sans-serif; font-size: 10px; letter-spacing: 2px; text-transform: uppercase; padding: 13px; border-radius: 6px; cursor: pointer; transition: all 0.2s; }
         .modal-btn-delete:hover { background: rgba(200, 60, 60, 0.28); }
+        .modal-btn-delete:active { transform: scale(0.96); }
 
         @media (max-width: 900px) {
-          .shell { flex-direction: column; }
-          .mobile-bar { display: flex; }
-          .sidebar {
-            position: fixed;
-            left: 0;
-            top: 0;
-            bottom: 0;
-            transform: translateX(-100%);
-            transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
-            width: 248px !important;
-          }
-          .sidebar.mobile-open { transform: translateX(0); }
-          .mobile-overlay.open { display: block; }
-          .main { padding: 24px 18px 64px; }
+          .main { margin-left: 0 !important; padding: 76px 18px 64px; }
           .stats-grid, .quick-grid, .support-grid { grid-template-columns: 1fr; }
           .hero-name { font-size: 30px; }
         }
@@ -946,27 +1080,38 @@ export default function DashboardPage() {
       )}
 
       <div className="shell">
-        <div className="ambient-orb" />
-
-        {/* Mobile Top Bar */}
-        <div className="mobile-bar">
-          <div className="mobile-brand">
-            <div className="sidebar-avatar" style={{ width: 34, height: 34, borderRadius: 8 }}>
-              {logoUrl ? <img src={logoUrl} alt="Logo" /> : <span className="sidebar-avatar-fallback">{getInitials(name)}</span>}
-            </div>
-            <span className="mobile-brand-name">{name || "Studio"}</span>
-          </div>
-          <button className="collapse-btn" onClick={() => setMobileMenuOpen(true)} aria-label="Open menu">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-              <line x1="3" y1="6" x2="21" y2="6" /><line x1="3" y1="12" x2="21" y2="12" /><line x1="3" y1="18" x2="21" y2="18" />
-            </svg>
-          </button>
+        {/* Background Orbiting Purple & Gold Glow */}
+        <div className="bg-glow-layer">
+          <div className="orb-purple" />
+          <div className="orb-gold" />
         </div>
 
-        <div className={`mobile-overlay ${mobileMenuOpen ? "open" : ""}`} onClick={() => setMobileMenuOpen(false)} />
+        {/* Floating 3-Line Button when Sidebar is Slid Closed */}
+        {!menuOpen && (
+          <button
+            className="floating-menu-btn"
+            onClick={() => setMenuOpen(true)}
+            aria-label="Open menu"
+            title="Open menu"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+              <line x1="3" y1="6" x2="21" y2="6" />
+              <line x1="3" y1="12" x2="21" y2="12" />
+              <line x1="3" y1="18" x2="21" y2="18" />
+            </svg>
+          </button>
+        )}
 
-        {/* Left Sidebar */}
-        <aside className={`sidebar ${sidebarCollapsed ? "collapsed" : ""} ${mobileMenuOpen ? "mobile-open" : ""}`}>
+        {/* Mobile Backdrop */}
+        {isMobile && (
+          <div
+            className={`menu-backdrop ${menuOpen ? "visible" : ""}`}
+            onClick={() => setMenuOpen(false)}
+          />
+        )}
+
+        {/* Slide-In / Slide-Out Left Sidebar */}
+        <aside className={`sidebar ${menuOpen ? "open" : ""}`}>
           <div className="sidebar-top">
             <div className="sidebar-avatar" onClick={() => switchTab("dashboard")} title={name || "Studio"}>
               {logoUrl ? (
@@ -976,16 +1121,15 @@ export default function DashboardPage() {
               )}
             </div>
             <button
-              className="collapse-btn"
-              onClick={() => {
-                if (mobileMenuOpen) setMobileMenuOpen(false);
-                else setSidebarCollapsed((prev) => !prev);
-              }}
-              aria-label="Toggle sidebar"
-              title="Toggle sidebar"
+              className="menu-toggle-btn"
+              onClick={() => setMenuOpen(false)}
+              aria-label="Close menu"
+              title="Close menu"
             >
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                <line x1="3" y1="6" x2="21" y2="6" /><line x1="3" y1="12" x2="21" y2="12" /><line x1="3" y1="18" x2="21" y2="18" />
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                <line x1="3" y1="6" x2="21" y2="6" />
+                <line x1="3" y1="12" x2="21" y2="12" />
+                <line x1="3" y1="18" x2="21" y2="18" />
               </svg>
             </button>
           </div>
@@ -995,14 +1139,14 @@ export default function DashboardPage() {
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M3 10.5L12 3l9 7.5" /><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5" />
               </svg>
-              <span className="nav-label">Dashboard</span>
+              <span>Dashboard</span>
             </button>
 
             <button className={`nav-item ${activeTab === "events" ? "active" : ""}`} onClick={() => switchTab("events")}>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
                 <rect x="3" y="4" width="18" height="18" rx="2" /><line x1="16" y1="2" x2="16" y2="6" /><line x1="8" y1="2" x2="8" y2="6" /><line x1="3" y1="10" x2="21" y2="10" />
               </svg>
-              <span className="nav-label">Events</span>
+              <span>Events</span>
             </button>
 
             <button className={`nav-item ${activeTab === "settings" ? "active" : ""}`} onClick={() => switchTab("settings")}>
@@ -1010,7 +1154,7 @@ export default function DashboardPage() {
                 <circle cx="12" cy="12" r="3" />
                 <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
               </svg>
-              <span className="nav-label">Settings</span>
+              <span>Settings</span>
             </button>
 
             <button className={`nav-item ${activeTab === "support" ? "active" : ""}`} onClick={() => switchTab("support")}>
@@ -1018,24 +1162,24 @@ export default function DashboardPage() {
                 <path d="M3 18v-6a9 9 0 0 1 18 0v6" />
                 <path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z" />
               </svg>
-              <span className="nav-label">Support</span>
+              <span>Support</span>
             </button>
           </nav>
 
           <div className="sidebar-footer">
-            <button className="logout-btn" onClick={logout} title="Logout">
+            <button className="logout-btn" onClick={logout}>
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
                 <polyline points="16 17 21 12 16 7" />
                 <line x1="21" y1="12" x2="9" y2="12" />
               </svg>
-              <span className="logout-text">Logout</span>
+              <span>Logout</span>
             </button>
           </div>
         </aside>
 
         {/* Main Content */}
-        <main className="main">
+        <main className={`main ${!menuOpen ? "full-width" : ""}`}>
           {loading ? (
             <div className="spinner" />
           ) : (
@@ -1043,7 +1187,7 @@ export default function DashboardPage() {
               {/* TAB 1: DASHBOARD OVERVIEW */}
               {activeTab === "dashboard" && (
                 <>
-                  <div className="hero-card">
+                  <div className="hero-card hover-card fade-up d-1">
                     <div className="hero-logo-box">
                       {logoUrl ? (
                         <img src={logoUrl} alt={`${name} Logo`} />
@@ -1058,30 +1202,33 @@ export default function DashboardPage() {
                   </div>
 
                   <div className="stats-grid">
-                    <div className="stat-card">
+                    <div className="stat-card hover-card fade-up d-2">
                       <span className="stat-label">Current Plan</span>
                       <span className="stat-value">{formatPlanLabel(planInfo.plan)}</span>
                     </div>
-                    <div className="stat-card">
+                    <div className="stat-card hover-card fade-up d-3">
                       <span className="stat-label">Days Left</span>
                       <span className="stat-value">
                         {planInfo.daysRemaining === 9999 ? "Unlimited" : planInfo.daysRemaining}
                       </span>
                     </div>
-                    <div className="stat-card">
+                    <div className="stat-card hover-card fade-up d-4">
                       <span className="stat-label">Events Quota</span>
                       <span className="stat-value">
                         {planInfo.usedEvents} <span className="stat-sub">/ {planInfo.maxEvents}</span>
                       </span>
                       <div className="quota-bar-track">
-                        <div className="quota-bar-fill" style={{ width: `${quotaPct}%` }} />
+                        <div
+                          className="quota-bar-fill"
+                          style={{ width: quotaAnimated ? `${quotaPct}%` : "0%" }}
+                        />
                       </div>
                     </div>
                   </div>
 
-                  <h2 className="section-heading">Recent event</h2>
+                  <h2 className="section-heading fade-up d-4">Recent event</h2>
                   {recentEvent ? (
-                    <div className="recent-card" onClick={() => switchTab("events")}>
+                    <div className="recent-card hover-card fade-up d-5" onClick={() => switchTab("events")}>
                       <div className="recent-left">
                         <div className="recent-initials">{getInitials(recentEvent.event_name)}</div>
                         <div>
@@ -1090,11 +1237,12 @@ export default function DashboardPage() {
                         </div>
                       </div>
                       <span className={`badge ${recentEvent.active ? "badge-active" : "badge-inactive"}`}>
+                        {recentEvent.active && <span className="pulse-dot" />}
                         {recentEvent.active ? "Active" : "Inactive"}
                       </span>
                     </div>
                   ) : (
-                    <div className="recent-card" onClick={() => router.push("/dashboard/new-event")}>
+                    <div className="recent-card hover-card fade-up d-5" onClick={() => router.push("/dashboard/new-event")}>
                       <div className="recent-left">
                         <div className="recent-initials">+</div>
                         <div>
@@ -1106,7 +1254,7 @@ export default function DashboardPage() {
                   )}
 
                   <div className="quick-grid">
-                    <button className="quick-card" onClick={() => switchTab("events")}>
+                    <button className="quick-card hover-card fade-up d-5" onClick={() => switchTab("events")}>
                       <div className="quick-icon">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
                           <rect x="3" y="4" width="18" height="18" rx="2" /><line x1="16" y1="2" x2="16" y2="6" /><line x1="8" y1="2" x2="8" y2="6" /><line x1="3" y1="10" x2="21" y2="10" />
@@ -1118,7 +1266,7 @@ export default function DashboardPage() {
                       </div>
                     </button>
 
-                    <button className="quick-card" onClick={() => switchTab("settings")}>
+                    <button className="quick-card hover-card fade-up d-6" onClick={() => switchTab("settings")}>
                       <div className="quick-icon">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
                           <line x1="4" y1="21" x2="4" y2="14" /><line x1="4" y1="10" x2="4" y2="3" /><line x1="12" y1="21" x2="12" y2="12" /><line x1="12" y1="8" x2="12" y2="3" /><line x1="20" y1="21" x2="20" y2="16" /><line x1="20" y1="12" x2="20" y2="3" />
@@ -1130,7 +1278,7 @@ export default function DashboardPage() {
                       </div>
                     </button>
 
-                    <button className="quick-card" onClick={() => switchTab("support")}>
+                    <button className="quick-card hover-card fade-up d-7" onClick={() => switchTab("support")}>
                       <div className="quick-icon">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
                           <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
@@ -1148,7 +1296,7 @@ export default function DashboardPage() {
               {/* TAB 2: EVENTS */}
               {activeTab === "events" && (
                 <>
-                  <div className="top-bar">
+                  <div className="top-bar fade-up d-1">
                     <div>
                       <h1 className="page-heading">My <span>Events</span></h1>
                       <p className="page-subtitle">Manage QR codes, face scan links, and full event galleries</p>
@@ -1159,7 +1307,7 @@ export default function DashboardPage() {
                   </div>
 
                   {events.length > 0 && (
-                    <div className="search-wrap">
+                    <div className="search-wrap fade-up d-2">
                       <svg className="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#C9956C" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                         <circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" />
                       </svg>
@@ -1176,23 +1324,24 @@ export default function DashboardPage() {
                   )}
 
                   {events.length === 0 ? (
-                    <div className="empty">
+                    <div className="empty fade-up d-3">
                       <div className="empty-icon">✦</div>
                       <p className="empty-text">No events yet</p>
                       <p className="empty-sub">Create your first event using the button above.</p>
                     </div>
                   ) : filteredEvents.length === 0 ? (
-                    <div className="empty">
+                    <div className="empty fade-up d-3">
                       <div className="empty-icon">✦</div>
                       <p className="empty-text">No matching events</p>
                       <p className="empty-sub">Try searching with a different event name.</p>
                     </div>
                   ) : (
                     <div className="events-list">
-                      {filteredEvents.map((event) => (
+                      {filteredEvents.map((event, idx) => (
                         <EventCard
                           key={event.event_token}
                           event={event}
+                          index={idx}
                           toggling={toggling === event.event_token}
                           togglingGallery={togglingGallery === event.event_token}
                           deleting={deleting === event.event_token}
@@ -1209,10 +1358,12 @@ export default function DashboardPage() {
               {/* TAB 3: SETTINGS */}
               {activeTab === "settings" && (
                 <>
-                  <h1 className="page-heading">Settings</h1>
-                  <p className="page-subtitle">Logo and guest page settings</p>
+                  <div className="fade-up d-1">
+                    <h1 className="page-heading">Settings</h1>
+                    <p className="page-subtitle">Logo and guest page settings</p>
+                  </div>
 
-                  <div className="panel-card">
+                  <div className="panel-card hover-card fade-up d-2">
                     <div className="panel-kicker">Studio Logo</div>
                     <div className="logo-settings-row">
                       <div className="logo-preview-box">
@@ -1260,7 +1411,7 @@ export default function DashboardPage() {
                     )}
                   </div>
 
-                  <div className="panel-card">
+                  <div className="panel-card hover-card fade-up d-3">
                     <div className="panel-kicker">Social Links &amp; Instagram Follow Gate</div>
                     <p className="panel-desc">
                       Instagram and WhatsApp icons appear on the guest page. Turn the toggle on to also show a follow popup.
@@ -1325,11 +1476,13 @@ export default function DashboardPage() {
               {/* TAB 4: SUPPORT */}
               {activeTab === "support" && (
                 <>
-                  <h1 className="page-heading">Support</h1>
-                  <p className="page-subtitle">Need help with plan upgrades, Drive sync, or studio branding?</p>
+                  <div className="fade-up d-1">
+                    <h1 className="page-heading">Support</h1>
+                    <p className="page-subtitle">Need help with plan upgrades, Drive sync, or studio branding?</p>
+                  </div>
 
                   <div className="support-grid">
-                    <div className="panel-card" style={{ marginTop: 0 }}>
+                    <div className="panel-card hover-card fade-up d-2" style={{ marginTop: 0 }}>
                       <div className="panel-kicker">Direct Support</div>
                       <p className="panel-desc" style={{ marginBottom: 18 }}>
                         Reach out to the Bhavesh.AI team for license renewals, event quota upgrades, or technical assistance.
@@ -1343,7 +1496,7 @@ export default function DashboardPage() {
                       </a>
                     </div>
 
-                    <div className="panel-card" style={{ marginTop: 0 }}>
+                    <div className="panel-card hover-card fade-up d-3" style={{ marginTop: 0 }}>
                       <div className="panel-kicker">Google Drive Access</div>
                       <p className="panel-desc">
                         Share your Google Drive event folder as Viewer with this service email so AI indexing starts automatically:
@@ -1366,7 +1519,7 @@ export default function DashboardPage() {
   );
 }
 
-function EventCard({ event, toggling, togglingGallery, deleting, onToggle, onToggleGallery, onDelete }: any) {
+function EventCard({ event, index, toggling, togglingGallery, deleting, onToggle, onToggleGallery, onDelete }: any) {
   const [copied, setCopied] = useState(false);
   const [copiedGallery, setCopiedGallery] = useState(false);
   const qrRef = useRef<HTMLDivElement>(null);
@@ -1401,10 +1554,14 @@ function EventCard({ event, toggling, togglingGallery, deleting, onToggle, onTog
   };
 
   return (
-    <div className="event-card">
+    <div
+      className="event-card hover-card fade-up"
+      style={{ animationDelay: `${0.12 + Math.min(index, 5) * 0.08}s` }}
+    >
       <div className="event-top">
         <p className="event-name">{event.event_name}</p>
         <span className={`badge ${event.active ? "badge-active" : "badge-inactive"}`}>
+          {event.active && <span className="pulse-dot" />}
           {event.active ? "Active" : "Inactive"}
         </span>
       </div>
