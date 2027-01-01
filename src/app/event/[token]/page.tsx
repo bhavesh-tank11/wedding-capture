@@ -3,6 +3,20 @@ import { useState, useRef, useEffect } from "react";
 import { useParams } from "next/navigation";
 
 const BACKEND = "https://bhvi2383-live-wedding-ai.hf.space";
+const RAW_EXTENSIONS = [
+  ".cr2", ".cr3", ".crw",
+  ".nef", ".nrw",
+  ".arw", ".sr2", ".srf",
+  ".dng", ".orf", ".rw2",
+  ".raf", ".pef", ".srw",
+  ".raw", ".rwl", ".x3f"
+];
+
+function isRawFile(filename?: string) {
+  if (!filename) return false;
+  const lower = filename.toLowerCase();
+  return RAW_EXTENSIONS.some((ext) => lower.endsWith(ext));
+}
 
 type AppStatus = "loading" | "idle" | "camera" | "captured" | "scanning" | "done" | "error" | "inactive";
 
@@ -12,7 +26,7 @@ export default function EventPage() {
 
   const [status, setStatus] = useState<AppStatus>("loading");
   const [eventName, setEventName] = useState("");
-  const [studioName, setStudioName] = useState("TS Wedding Capture");
+  const [studioName, setStudioName] = useState("BHAVESH.AI Capture");
   const [logoUrl, setLogoUrl] = useState("");
   const [image, setImage] = useState<string | null>(null);
   const [matchedFiles, setMatchedFiles] = useState<any[]>([]);
@@ -29,7 +43,13 @@ export default function EventPage() {
   const [clickedPhotos, setClickedPhotos] = useState<Set<number>>(new Set());
   const [downloadedPhotos, setDownloadedPhotos] = useState<Set<number>>(new Set());
 
-  const queueRef = useRef<{ link: string; index: number }[]>([]);
+  const queueRef = useRef<{
+    link: string;
+    name?: string;
+    thumbnail?: string;
+    file_id?: string;
+    index: number;
+  }[]>([]);
   const isProcessingQueue = useRef(false);
 
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -42,7 +62,7 @@ export default function EventPage() {
         const data = await res.json();
         if (data.status === "success") {
           setEventName(data.event_name);
-          setStudioName(data.photographer_name || "TS Wedding Capture");
+          setStudioName(data.photographer_name || "BHAVESH.AI Capture");
           setLogoUrl(data.logo_url || "");
           setContactIgUrl(data.contact_instagram_url || data.instagram_url || "");
           setWaNumber(data.whatsapp_number || "");
@@ -164,12 +184,18 @@ export default function EventPage() {
       const current = queueRef.current.shift();
       if (!current) continue;
 
-      const { link, index } = current;
+      const { link, name, thumbnail, file_id, index } = current;
 
       try {
-        const filename = `wedding-photo-${index + 1}.jpg`;
+        const baseName = name ? name.replace(/\.[^/.]+$/, "") : `wedding-photo-${index + 1}`;
+        const filename = `${baseName}.jpg`;
 
-        const res = await fetch(`/api/download?url=${encodeURIComponent(link)}`);
+        const downloadEndpoint = isRawFile(name)
+          ? `${BACKEND}/thumbnail?file_id=${encodeURIComponent(file_id || "")}&url=${encodeURIComponent(thumbnail || "")}&size=4096`
+          : `/api/download?url=${encodeURIComponent(link)}`;
+
+        const res = await fetch(downloadEndpoint);
+        if (!res.ok) throw new Error(`Download failed: ${res.status}`);
         const blob = await res.blob();
 
         const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !(window as any).MSStream;
@@ -197,7 +223,6 @@ export default function EventPage() {
         window.URL.revokeObjectURL(blobUrl);
 
         setDownloadedPhotos(prev => new Set(prev).add(index));
-
       } catch (error) {
         console.error("Download failed", error);
         setClickedPhotos(prev => {
@@ -211,10 +236,16 @@ export default function EventPage() {
     isProcessingQueue.current = false;
   };
 
-  const handleSmartDownload = (link: string, index: number) => {
+  const handleSmartDownload = (item: any, index: number) => {
     if (clickedPhotos.has(index) || downloadedPhotos.has(index)) return;
     setClickedPhotos(prev => new Set(prev).add(index));
-    queueRef.current.push({ link, index });
+    queueRef.current.push({
+      link: item.link,
+      name: item.name,
+      thumbnail: item.thumbnail,
+      file_id: item.file_id,
+      index,
+    });
     processQueue();
   };
 
@@ -437,19 +468,19 @@ export default function EventPage() {
 
                         return (
                           <div className="photo-card" key={index}>
-                            <img 
-                              src={`${BACKEND}/thumbnail?file_id=${item.file_id || ""}&url=${encodeURIComponent(item.thumbnail || "")}`} 
+                            <img
+                              src={`${BACKEND}/thumbnail?file_id=${item.file_id || ""}&url=${encodeURIComponent(item.thumbnail || "")}`}
                               alt={`Photo ${index + 1}`} className="photo-thumb" loading="lazy"
-                              onError={(e) => { e.currentTarget.style.display = "none"; const f = e.currentTarget.nextElementSibling as HTMLElement; if (f) f.style.display = "flex"; }} 
+                              onError={(e) => { e.currentTarget.style.display = "none"; const f = e.currentTarget.nextElementSibling as HTMLElement; if (f) f.style.display = "flex"; }}
                             />
                             <div className="photo-thumb-fallback" style={{ display: "none" }}>🖼️</div>
                             <div className="card-footer">
                               <span className="photo-num">#{String(index + 1).padStart(2, "0")}</span>
-                              <button 
-                                onClick={() => handleSmartDownload(item.link, index)}
-                                className={`dl-btn ${isDownloaded ? 'downloaded' : ''}`}
+                              <button
+                                onClick={() => handleSmartDownload(item, index)}
+                                className={`dl-btn ${isDownloaded ? "downloaded" : ""}`}
                                 disabled={isClicked}
-                                style={{ background: 'transparent', border: 'none', padding: 0 }}
+                                style={{ background: "transparent", border: "none", padding: 0 }}
                               >
                                 {isClicked && !isDownloaded ? (
                                   <><div className="tiny-spinner"></div>Saving...</>
@@ -528,7 +559,7 @@ export default function EventPage() {
                     <div className="social-side-line right" />
                   </div>
                 )}
-                <p className="footer-brand">Powered by Bhavesh.Ai Technology</p>
+                <p className="footer-brand">Powered by BHAVESH.AI Technology</p>
                 <p className="footer-contact">contact:- takbhvi@gmail.com</p>
               </div>
             </>
