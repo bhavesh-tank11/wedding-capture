@@ -114,7 +114,7 @@ export default function AdminDashboardPage() {
   };
 
   const lockPortal = () => {
-    sessionStorage.removeItem("bhaves_admin_key");
+    sessionStorage.removeItem("bhavesh_admin_key");
     setAdminKey("");
     setKeyInput("");
     setUnlocked(false);
@@ -165,7 +165,7 @@ export default function AdminDashboardPage() {
   };
 
   useEffect(() => {
-    const saved = sessionStorage.getItem("bhaves_admin_key");
+    const saved = sessionStorage.getItem("bhavesh_admin_key");
     if (saved) {
       setAdminKey(saved);
       setAuthLoading(true);
@@ -187,7 +187,7 @@ export default function AdminDashboardPage() {
     setAuthLoading(true);
     const ok = await fetchAllData(clean);
     if (ok) {
-      sessionStorage.setItem("bhaves_admin_key", clean);
+      sessionStorage.setItem("bhavesh_admin_key", clean);
       setAdminKey(clean);
       setUnlocked(true);
       setKeyInput("");
@@ -296,7 +296,7 @@ export default function AdminDashboardPage() {
       const data = await res.json();
       if (res.status === 403) { lockPortal(); return; }
       if (res.ok && data.status === "success") {
-        showToast("success", `License renewed for ${renewTarget.name}.`);
+        showToast("success", `License renewed for ${renewTarget.name} (${data.days_remaining} days left).`);
         setRenewTarget(null);
         setRenewExtraEvents(0);
         await fetchAllData(adminKey, true);
@@ -466,8 +466,9 @@ export default function AdminDashboardPage() {
         .modal { width: 100%; max-width: 460px; background: #110C22; border: 1px solid rgba(201,149,108,0.28); border-radius: 16px; padding: 30px; box-shadow: 0 24px 60px rgba(0,0,0,0.65); animation: fadeUp 0.25s ease; }
         .modal-title { font-family: 'Cormorant Garamond', serif; font-size: 28px; color: #F5EFE6; margin-bottom: 6px; }
         .modal-title span { color: #C9956C; }
-        .modal-sub { font-size: 12px; color: rgba(245,239,230,0.45); margin-bottom: 22px; }
+        .modal-sub { font-size: 12px; color: rgba(245,239,230,0.45); margin-bottom: 22px; line-height: 1.5; }
         .field { margin-bottom: 16px; }
+        .field-hint { font-size: 11px; color: rgba(201,149,108,0.65); margin-top: 6px; line-height: 1.4; }
         .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 22px; }
         .token-box { background: #080612; border: 1px solid rgba(201,149,108,0.25); border-radius: 8px; padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
         .token-code { font-family: monospace; font-size: 12px; color: #E2B38C; word-break: break-all; }
@@ -884,16 +885,21 @@ export default function AdminDashboardPage() {
           <div className="modal" onClick={(e) => e.stopPropagation()}>
             <h2 className="modal-title">Renew <span>License</span></h2>
             <p className="modal-sub">
-              Update plan or add extra event quota for <strong>{renewTarget.name}</strong>.
+              Extend plan duration or add extra event quota for <strong>{renewTarget.name}</strong>.
             </p>
             <form onSubmit={handleRenewSubmit}>
               <div className="field">
-                <label className="label">New Plan Duration</label>
+                <label className="label">Plan Duration to Add</label>
                 <select className="select" value={renewPlan} onChange={(e) => setRenewPlan(e.target.value)}>
-                  <option value="per_event">Per Event (30 Days from today)</option>
-                  <option value="6months">6 Months (183 Days from today)</option>
-                  <option value="1year">1 Year (365 Days from today)</option>
+                  <option value="per_event">Per Event (+30 Days)</option>
+                  <option value="6months">6 Months (+183 Days)</option>
+                  <option value="1year">1 Year (+365 Days)</option>
                 </select>
+                <p className="field-hint">
+                  {renewTarget.license_valid && renewTarget.days_remaining > 0
+                    ? `Current active balance (${renewTarget.days_remaining} days) will be preserved and extended.`
+                    : "License is expired — new duration will start from today."}
+                </p>
               </div>
               <div className="field">
                 <label className="label">Add Extra Events Quota (Optional)</label>
