@@ -105,7 +105,9 @@ export default function GalleryPage() {
 
         const downloadEndpoint = isRawFile(name)
           ? `${BACKEND}/thumbnail?file_id=${encodeURIComponent(file_id || "")}&url=${encodeURIComponent(thumbnail || "")}&size=4096`
-          : `/api/download?url=${encodeURIComponent(link)}`;
+          : file_id
+            ? `${BACKEND}/download?file_id=${encodeURIComponent(file_id)}&filename=${encodeURIComponent(filename)}`
+            : `/api/download?url=${encodeURIComponent(link)}`;
 
         const res = await fetch(downloadEndpoint);
         if (!res.ok) throw new Error(`Download failed: ${res.status}`);
@@ -133,7 +135,7 @@ export default function GalleryPage() {
         a.click();
 
         document.body.removeChild(a);
-        window.URL.revokeObjectURL(blobUrl);
+        setTimeout(() => window.URL.revokeObjectURL(blobUrl), 1000);
 
         setDownloadedPhotos((prev) => new Set(prev).add(index));
       } catch (error) {
